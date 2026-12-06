@@ -70,3 +70,14 @@ GitHub Actions debug APKs may be signed with **different debug keys** between ru
 - Backups are plain JSON and contain personally entered focus tasks; never upload as an unredacted public issue attachment.
 - The current export is a manual user action, not an automatic cloud backup. Active sessions are not included until Finish.
 - Stable signing and Play Protect warning review remain pending. A debug APK with a different signature cannot update an old installation in place.
+
+## v0.4.3 Companion check-in QA (planned device tests)
+- Home focus form offers **Quiet (off by default), Gentle (10 minutes), Supportive (5 minutes)**. Each selection is remembered locally.
+- With a 15-minute focus and Supportive enabled: at 5 focused minutes Ringo's overlay asks **Still with this focus?**; select Yes, Drifted, or Break. Drifted offers a nonjudgmental Return or Take a break.
+- Paused time must not advance the focused-time check-in interval. Returning from a check-in schedules the next after one more full interval.
+- With a 1-minute test, no 5/10 minute check-in should appear. Timer goal has priority and still offers +10 min, Pause, Finish.
+- With Quiet selected, no check-ins appear in any session. No microphone, app usage tracking, external app inspection or telemetry.
+- Minimize a prompted overlay, then expand it: unanswered timer-end or check-in choice should remain accessible.
+- Test tapping Break, Resume and Finish; local session timings/history must remain correct.
+- Observe notifications and any call interruptions without assuming causality; no chime/vibration added.
+- This is compile-tested only until actual phone testing confirms behavior. The app text remains English; Persian localization is separately planned.
