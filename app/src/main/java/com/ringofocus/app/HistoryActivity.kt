@@ -34,6 +34,9 @@ class HistoryActivity : Activity() {
 
     override fun onResume() { super.onResume(); render() }
 
+    private fun l(english: String) = RingoLanguage.tr(this, english)
+    private fun fa() = RingoLanguage.isPersian(this)
+
     private fun render() {
         val previousScroll = currentScroll?.scrollY ?: 0
         val scroll = ScrollView(this).apply {
@@ -54,7 +57,8 @@ class HistoryActivity : Activity() {
         val entries = SessionStore.all(this)
         val total = entries.sumOf { it.optLong("focusedMs", 0L) }
         root.addView(label(
-            "${entries.size} ${if (entries.size == 1) "session" else "sessions"} · ${TaskCatalog.duration(total)} focused",
+            if (fa()) "${entries.size} جلسه · ${TaskCatalog.duration(total)} تمرکز" else
+                "${entries.size} ${if (entries.size == 1) "session" else "sessions"} · ${TaskCatalog.duration(total)} focused",
             14f, 0xFFD4C8E6.toInt(), false
         ))
 
@@ -75,7 +79,9 @@ class HistoryActivity : Activity() {
                 setPadding(0, dp(7), 0, dp(7))
             })
             summary.addView(label(
-                TaskCatalog.duration(actual) + " focused" +
+                if (fa()) "${TaskCatalog.duration(actual)} تمرکز · " +
+                    if (planned > 0) "برنامه ${planned} دقیقه‌ای" else "تمرکز آزاد"
+                else TaskCatalog.duration(actual) + " focused" +
                     if (planned > 0) " · $planned-minute plan" else " · Open focus",
                 13f, 0xFFE0D2EE.toInt(), false
             ))
@@ -136,7 +142,9 @@ class HistoryActivity : Activity() {
             }
             card.addView(label(task.title, 17f, Color.WHITE, true))
             card.addView(label(
-                "${if (task.completed) "✓ Completed task" else "○ In progress"} · ${task.sessions.size} sessions · ${TaskCatalog.duration(task.focusedMs)} focused",
+                "${l(if (task.completed) "✓ Completed task" else "○ In progress")} · " +
+                    if (fa()) "${task.sessions.size} جلسه · ${TaskCatalog.duration(task.focusedMs)} تمرکز"
+                    else "${task.sessions.size} sessions · ${TaskCatalog.duration(task.focusedMs)} focused",
                 12f, if (task.completed) 0xFF93D4B4.toInt() else 0xFFBEB1D5.toInt(), false
             ).apply { setPadding(0, dp(7), 0, dp(12)) })
 
@@ -162,10 +170,10 @@ class HistoryActivity : Activity() {
         }
 
         root.addView(action("Delete all history", 0xFF473A4E.toInt()) {
-            AlertDialog.Builder(this).setTitle("Delete all focus history?")
-                .setMessage("Permanently remove every saved session from this device?")
-                .setNegativeButton("Cancel", null)
-                .setPositiveButton("Delete all") { _, _ ->
+            AlertDialog.Builder(this).setTitle(l("Delete all focus history?"))
+                .setMessage(l("Permanently remove every saved session from this device?"))
+                .setNegativeButton(l("Cancel"), null)
+                .setPositiveButton(l("Delete all")) { _, _ ->
                     SessionStore.clear(this)
                     openTaskKey = null
                     openSessionId = null
@@ -198,10 +206,11 @@ class HistoryActivity : Activity() {
             else -> "○ Not rated"
         }
         pane.addView(label(
-            "SESSION $sequence · $date", 11f, 0xFFBDA9E9.toInt(), true
+            if (fa()) "جلسه $sequence · $date" else "SESSION $sequence · $date",
+            11f, 0xFFBDA9E9.toInt(), true
         ))
         pane.addView(label(
-            "${TaskCatalog.duration(focusedMs)} focused  ·  $status",
+            "${TaskCatalog.duration(focusedMs)} ${l("focused")} · ${l(status)}",
             13f, 0xFFE0D2EE.toInt(), false
         ).apply { setPadding(0, dp(7), 0, dp(9)) })
         pane.addView(action(if (isOpen) "Hide details" else "View details", 0xFF514268.toInt()) {
@@ -213,7 +222,7 @@ class HistoryActivity : Activity() {
             return
         }
         pane.addView(label(
-            "${TaskCatalog.duration(item.optLong("breakMs"))} paused · $date",
+            "${TaskCatalog.duration(item.optLong("breakMs"))} ${l("paused")} · $date",
             12f, 0xFFBEB1D5.toInt(), false
         ).apply { setPadding(0, dp(9), 0, 0) })
         val answered = item.optInt("checkinsConfirmed", 0)
@@ -221,7 +230,8 @@ class HistoryActivity : Activity() {
         val returned = item.optInt("returnsToFocus", 0)
         if (answered + drifted + returned > 0) {
             pane.addView(label(
-                "Ringo check-ins · $answered on track · $drifted noticed · $returned returns",
+                if (fa()) "سرزدن‌های رینگو · $answered روی کار · $drifted حواس‌پرتی · $returned بازگشت"
+                else "Ringo check-ins · $answered on track · $drifted noticed · $returned returns",
                 12f, 0xFFB79AF8.toInt(), false
             ).apply { setPadding(0, dp(8), 0, 0) })
         }
@@ -230,7 +240,10 @@ class HistoryActivity : Activity() {
         if (targetMinutes > 0) {
             val targetMs = targetMinutes.toLong() * 60_000L
             val early = focusedMs < targetMs
-            val timing = if (early) "Finished before timer · ${TaskCatalog.duration(targetMs - focusedMs)} remaining"
+            val timing = if (fa()) {
+                if (early) "پایان قبل از تایمر · ${TaskCatalog.duration(targetMs - focusedMs)} باقی‌مانده"
+                else "زمان هدف رسید · ${TaskCatalog.duration(focusedMs)} تمرکز"
+            } else if (early) "Finished before timer · ${TaskCatalog.duration(targetMs - focusedMs)} remaining"
                 else "Timer goal reached · ${TaskCatalog.duration(focusedMs)} focused"
             pane.addView(label(timing, 12f,
                 if (early) 0xFFEACD93.toInt() else 0xFF9DE1B3.toInt(), false
@@ -273,9 +286,9 @@ class HistoryActivity : Activity() {
             finish()
         }, LinearLayout.LayoutParams(0, dp(48), 1f))
         row.addView(action("Delete session", 0xFF473A4E.toInt()) {
-            AlertDialog.Builder(this).setTitle("Delete this session?")
+            AlertDialog.Builder(this).setTitle(l("Delete this session?"))
                 .setNegativeButton("Cancel", null)
-                .setPositiveButton("Delete") { _, _ ->
+                .setPositiveButton(l("Delete")) { _, _ ->
                     SessionStore.delete(this, item.optString("id"))
                     render()
                 }.show()
@@ -286,7 +299,8 @@ class HistoryActivity : Activity() {
 
     private fun label(s: String, size: Float, color: Int, bold: Boolean): TextView =
         TextView(this).apply {
-            text = s
+            text = l(s)
+            RingoLanguage.direction(this, this@HistoryActivity)
             textSize = size
             setTextColor(color)
             if (bold) setTypeface(null, Typeface.BOLD)
