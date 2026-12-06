@@ -5,8 +5,8 @@
 | Stage | Goal | Status |
 | --- | --- | --- |
 | 0.1 | One task; draggable expanded/compact Android overlay; manual finish; foreground notification | Built, smoke-tested on two Android devices |
-| 0.2 | Open/timed sessions; 15/25/45/60-min presets; pause/resume/finish; gentle end-of-target suggestion; fix elapsed timer on minimize | In progress |
-| 0.3 | Off-screen focus: optional notification sound, voice or haptic check-ins; configurable reminder cadence; notification controls | Planned |
+| 0.2 | Open/timed sessions; 15/25/45/60-min presets; pause/resume/finish; gentle end-of-target suggestion; fix elapsed timer on minimize | Built; phone smoke test |
+| 0.3 | Session history, optional outcome, finish summary notification, UI spacing fixes, continue a task | Build/device validation pending |
 | 0.4 | Ringo's approved art assets and motion; draggable persistence; optional opacity & card size; RTL and accessibility pass | Planned |
 | 0.5 | Session history, feedback and usability research; stable release signing and simple public releases | Planned |
 | 0.6 | Cross-device account/sync (Android + Linux desktop), opt-in only | Exploration |
@@ -31,3 +31,9 @@
 - 2026-12-06: Focus includes offline activities; do not tie the product to active phone use.
 - 2026-12-06: Shared focus and chat are future features, not part of MVP.
 - 2026-12-06: Keep public repository, but clarify license before accepting contributed code.
+
+## Updated sequence (2026-12-06)
+- Next: voice/audio/haptics for **offline** focus, including exercise; all reminders opt-in.
+- Then: approved Ringo art and motion, Android accessibility, stable APK signing and public Releases.
+- Longer-term: user-controlled sync across devices and optional shared focus rooms/chat.
+- v0.3 only persists explicitly finished sessions. Crash recovery and backup need separate work.
