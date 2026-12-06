@@ -25,7 +25,8 @@ object SessionStore {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY, array.toString()).commit()
     }
 
-    fun add(context: Context, task: String, startedAt: Long, endedAt: Long, focusMs: Long, targetMinutes: Int): String {
+    fun add(context: Context, task: String, startedAt: Long, endedAt: Long, focusMs: Long, targetMinutes: Int,
+        checkinsConfirmed: Int = 0, distractionsNoticed: Int = 0, returnsToFocus: Int = 0): String {
         val id = UUID.randomUUID().toString()
         val record = JSONObject().apply {
             put("id", id)
@@ -36,6 +37,9 @@ object SessionStore {
             put("breakMs", (endedAt - startedAt - focusMs).coerceAtLeast(0L))
             put("targetMinutes", targetMinutes)
             put("result", "unrated")
+            put("checkinsConfirmed", checkinsConfirmed.coerceAtLeast(0))
+            put("distractionsNoticed", distractionsNoticed.coerceAtLeast(0))
+            put("returnsToFocus", returnsToFocus.coerceAtLeast(0))
         }
         write(context, listOf(record) + all(context).take(499))
         return id
