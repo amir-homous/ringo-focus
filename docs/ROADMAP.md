@@ -6,8 +6,8 @@
 | --- | --- | --- |
 | 0.1 | One task; draggable expanded/compact Android overlay; manual finish; foreground notification | Built, smoke-tested on two Android devices |
 | 0.2 | Open/timed sessions; 15/25/45/60-min presets; pause/resume/finish; gentle end-of-target suggestion; fix elapsed timer on minimize | Built; phone smoke test |
-| 0.3 | Session history, optional outcome, finish summary notification, UI spacing fixes, continue a task | Build/device validation pending |
-| 0.4 | Ringo's approved art assets and motion; draggable persistence; optional opacity & card size; RTL and accessibility pass | Planned |
+| 0.3 | Local focus history, optional outcome, finish summary notification, UI spacing refinements | Built and phone smoke-tested |
+| 0.4 | Task-first Home, group sessions in Journey, task status separate from session outcome, safe-area UI and exact +10-minute target | Alpha code; build and device validation pending |
 | 0.5 | Session history, feedback and usability research; stable release signing and simple public releases | Planned |
 | 0.6 | Cross-device account/sync (Android + Linux desktop), opt-in only | Exploration |
 | 0.7+ | Invite-based shared focus rooms, shared goal/timer and optional chat | Exploration |
@@ -37,3 +37,11 @@
 - Then: approved Ringo art and motion, Android accessibility, stable APK signing and public Releases.
 - Longer-term: user-controlled sync across devices and optional shared focus rooms/chat.
 - v0.3 only persists explicitly finished sessions. Crash recovery and backup need separate work.
+
+## Additional roadmap decisions (December 6, 2026)
+- Introduce stable task IDs and task-specific summaries before implementing projects/subtasks. v0.4 groups legacy sessions by normalized title; identical task names can collide.
+- Support Persian and English, proper RTL/LTR mirroring, and locally bundled open-licensed fonts (evaluate Vazirmatn for Persian and Inter for English; preserve OFL licenses). This is planned, not shipped in v0.4.
+- A timed check-in should never interrupt a voice call by design; verify notification/overlay behavior on both Android 11 and 15 and investigate reported call disconnections without assuming causality.
+- Preserve development screenshots, actual timestamps and technical milestones for a truthful personal case study of idea-to-working-prototype with AI assistance.
+- Plan a consent-based small tester cohort and later public Release/Play Store promotion; don't treat raw GitHub Actions debug APK as an unrestricted general release.
+- Improve history export/backups and stable release signing before asking testers with valuable local data to upgrade often.
