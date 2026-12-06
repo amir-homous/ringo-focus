@@ -19,6 +19,8 @@ import java.util.Locale
 class BackupActivity : Activity() {
     private val createRequest = 801
     private val openRequest = 802
+    private fun l(english: String) = RingoLanguage.tr(this, english)
+    private fun fa() = RingoLanguage.isPersian(this)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -83,54 +85,55 @@ class BackupActivity : Activity() {
             createRequest -> {
                 try {
                     val bytes = BackupCodec.export(this).toByteArray(Charsets.UTF_8)
-                    require(bytes.size <= BackupCodec.MAX_BYTES) { "Backup exceeds size limit" }
-                    val output = contentResolver.openOutputStream(uri, "wt") ?: error("Cannot open destination")
+                    require(bytes.size <= BackupCodec.MAX_BYTES) { l("Backup exceeds size limit") }
+                    val output = contentResolver.openOutputStream(uri, "wt") ?: error(l("Cannot open destination"))
                     output.use { it.write(bytes) }
-                    message("Backup saved. Keep it somewhere secure.")
+                    message(l("Backup saved. Keep it somewhere secure."))
                 } catch (e: Exception) {
-                    message("Export failed: ${e.message}")
+                    message(if (fa()) "خطا در خروجی: ${e.message}" else "Export failed: ${e.message}")
                 }
             }
             openRequest -> {
                 try {
-                    val stream = contentResolver.openInputStream(uri) ?: error("Cannot read selected file")
+                    val stream = contentResolver.openInputStream(uri) ?: error(l("Cannot read selected file"))
                     val output = ByteArrayOutputStream()
                     stream.use { input ->
                         val buffer = ByteArray(8192)
                         while (true) {
                             val count = input.read(buffer)
                             if (count < 0) break
-                            require(output.size() + count <= BackupCodec.MAX_BYTES) { "Backup file is too large" }
+                            require(output.size() + count <= BackupCodec.MAX_BYTES) { l("Backup file is too large") }
                             output.write(buffer, 0, count)
                         }
                     }
                     val preview = BackupCodec.validate(output.toString("UTF-8"))
                     AlertDialog.Builder(this)
-                        .setTitle("Restore ${preview.count} saved sessions?")
-                        .setMessage("New sessions will be added to this device. Existing sessions and task statuses will remain. Import won't delete anything.")
-                        .setNegativeButton("Cancel", null)
-                        .setPositiveButton("Import") { _, _ ->
+                        .setTitle(if (fa()) "بازیابی ${preview.count} جلسه ذخیره‌شده؟" else "Restore ${preview.count} saved sessions?")
+                        .setMessage(l("New sessions will be added to this device. Existing sessions and task statuses will remain. Import won\'t delete anything."))
+                        .setNegativeButton(l("Cancel"), null)
+                        .setPositiveButton(l("Import")) { _, _ ->
                             try {
                                 val added = BackupCodec.restore(this, preview)
-                                message("Imported $added new sessions. Your existing history is preserved.")
+                                message(if (fa()) "$added جلسه جدید بازیابی شد. تاریخچه قبلی محفوظ موند." else "Imported $added new sessions. Your existing history is preserved.")
                             } catch (e: Exception) {
-                                message("Import failed: ${e.message}")
+                                message(if (fa()) "خطا در بازیابی: ${e.message}" else "Import failed: ${e.message}")
                             }
                         }.show()
                 } catch (e: Exception) {
-                    message("Could not import: ${e.message}")
+                    message(if (fa()) "فایل بازیابی نشد: ${e.message}" else "Could not import: ${e.message}")
                 }
             }
         }
     }
 
     private fun message(text: String) {
-        AlertDialog.Builder(this).setMessage(text).setPositiveButton("OK", null).show()
+        AlertDialog.Builder(this).setMessage(text).setPositiveButton(l("OK"), null).show()
     }
 
     private fun text(s: String, size: Float, color: Int, bold: Boolean): TextView =
         TextView(this).apply {
-            text = s
+            text = l(s)
+            RingoLanguage.direction(this, this@BackupActivity)
             textSize = size
             setTextColor(color)
             if (bold) setTypeface(null, Typeface.BOLD)
