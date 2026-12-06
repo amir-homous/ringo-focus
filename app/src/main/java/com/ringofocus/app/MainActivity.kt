@@ -42,7 +42,7 @@ class MainActivity : Activity() {
         root.addView(taskInput, LinearLayout.LayoutParams(-1, -2))
 
         root.addView(label("FOCUS DURATION", 12f, 0xFFB79AF8.toInt()).apply { setPadding(0, dp(24), 0, dp(10)) })
-        val durations = arrayOf("Open focus · no deadline", "15 minutes", "25 minutes", "45 minutes", "60 minutes")
+        val durations = arrayOf("Open focus · no deadline", "15 minutes", "25 minutes", "45 minutes", "60 minutes", "1 minute · quick timer test")
         durationSpinner = Spinner(this).apply {
             adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, durations)
             setSelection(getPreferences(MODE_PRIVATE).getInt("last_duration_selection", 0))
@@ -64,7 +64,7 @@ class MainActivity : Activity() {
         }
         root.addView(history, LinearLayout.LayoutParams(-1, dp(54)).apply { topMargin = dp(12) })
         root.addView(label("Ringo stays visible above other apps. For offline activities, keep the phone nearby; audio reminders are planned for a later version.", 13f, 0xFFA9A1B9.toInt()).apply { setPadding(0, dp(23), 0, 0) })
-        root.addView(label("Prototype 0.3 · Session history stays on this device", 11f, 0xFF80768F.toInt()).apply { setPadding(0, dp(15), 0, 0) })
+        root.addView(label("Prototype 0.3.1 · Device-only history and timer testing", 11f, 0xFF80768F.toInt()).apply { setPadding(0, dp(15), 0, 0) })
         setContentView(root)
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 12)
@@ -79,7 +79,7 @@ class MainActivity : Activity() {
             startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
             return
         }
-        val minutes = intArrayOf(0, 15, 25, 45, 60)[durationSpinner.selectedItemPosition.coerceIn(0, 4)]
+        val minutes = intArrayOf(0, 15, 25, 45, 60, 1)[durationSpinner.selectedItemPosition.coerceIn(0, 5)]
         getPreferences(MODE_PRIVATE).edit().putString("last_task", task).putInt("last_duration_selection", durationSpinner.selectedItemPosition).apply()
         val intent = Intent(this, FocusOverlayService::class.java).apply {
             action = FocusOverlayService.ACTION_START
