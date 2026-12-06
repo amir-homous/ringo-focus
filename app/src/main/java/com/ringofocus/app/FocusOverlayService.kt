@@ -25,6 +25,7 @@ class FocusOverlayService : Service() {
         const val ACTION_RESUME = "com.ringofocus.app.RESUME"
         const val EXTRA_TASK = "task"
         const val EXTRA_MINUTES = "minutes"
+        const val EXTRA_CHECKIN_MINUTES = "checkin_minutes"
         private const val CHANNEL_ID = "focus_active"
         private const val NOTIFICATION_ID = 21
     }
@@ -44,6 +45,10 @@ class FocusOverlayService : Service() {
     private var compact = false
     private var targetPrompted = false
     private var showChoice = false
+    private var showCheckin = false
+    private var checkinReturnMode = false
+    private var checkinIntervalMs = 0L
+    private var nextCheckinAtMs = Long.MAX_VALUE
     private val handler = Handler(Looper.getMainLooper())
     private val ticker = object : Runnable {
         override fun run() {
@@ -51,8 +56,17 @@ class FocusOverlayService : Service() {
                 targetPrompted = true
                 showChoice = true
                 compact = false
+                showCheckin = false
+                checkinReturnMode = false
                 renderOverlay()
                 updateNotification()
+            } else if (!paused && !targetPrompted && !showChoice && !showCheckin &&
+                checkinIntervalMs > 0L && elapsedMs() >= nextCheckinAtMs) {
+                showCheckin = true
+                checkinReturnMode = false
+                compact = false
+                renderOverlay()
+                // No sound/vibration/extra notification: only the opt-in floating card changes.
             }
             updateLabels()
             handler.postDelayed(this, 1_000L)
@@ -78,11 +92,16 @@ class FocusOverlayService : Service() {
                 startedAtWall = System.currentTimeMillis()
                 hasActiveSession = true
                 targetMs = (intent?.getIntExtra(EXTRA_MINUTES, 0) ?: 0).coerceAtLeast(0) * 60_000L
+                checkinIntervalMs = (intent?.getIntExtra(EXTRA_CHECKIN_MINUTES, 0) ?: 0)
+                    .coerceIn(0, 60) * 60_000L
+                nextCheckinAtMs = if (checkinIntervalMs > 0L) checkinIntervalMs else Long.MAX_VALUE
                 usedMs = 0L
                 activeFrom = SystemClock.elapsedRealtime()
                 paused = false
                 targetPrompted = false
                 showChoice = false
+                showCheckin = false
+                checkinReturnMode = false
                 compact = false
                 beginForeground()
                 renderOverlay()
@@ -102,6 +121,7 @@ class FocusOverlayService : Service() {
         usedMs = elapsedMs()
         paused = true
         showChoice = false
+        clearCheckin()
         renderOverlay()
         updateNotification()
     }
@@ -115,10 +135,27 @@ class FocusOverlayService : Service() {
         updateNotification()
     }
 
+    private fun clearCheckin() {
+        showCheckin = false
+        checkinReturnMode = false
+        nextCheckinAtMs = if (checkinIntervalMs > 0L) elapsedMs() + checkinIntervalMs
+            else Long.MAX_VALUE
+    }
+
+    private fun answerCheckin(onTrack: Boolean) {
+        if (onTrack) {
+            clearCheckin()
+        } else {
+            checkinReturnMode = true
+        }
+        renderOverlay()
+    }
+
     private fun extendTenMinutes() {
         targetMs += 10 * 60_000L
         targetPrompted = false
         showChoice = false
+        clearCheckin()
         if (paused) { paused = false; activeFrom = SystemClock.elapsedRealtime() }
         renderOverlay()
         updateNotification()
@@ -169,7 +206,7 @@ class FocusOverlayService : Service() {
             contentDescription = if (compact) "Expand focus card" else "Minimize focus card"
             setOnClickListener {
                 compact = !compact
-                showChoice = false
+                // Do not lose timer-end choices or check-ins when minimizing the card.
                 renderOverlay()
             }
         }
@@ -201,6 +238,26 @@ class FocusOverlayService : Service() {
                 row.addView(chip("+10 min") { extendTenMinutes() }, LinearLayout.LayoutParams(0, dp(48), 1f))
                 row.addView(chip("Pause") { pauseSession() }, LinearLayout.LayoutParams(0, dp(48), 1f).apply { leftMargin = dp(8) })
                 row.addView(chip("Finish") { finishSession() }, LinearLayout.LayoutParams(0, dp(48), 1f).apply { leftMargin = dp(8) })
+                box.addView(row, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(12) })
+            } else if (showCheckin && !paused) {
+                box.addView(text(
+                    if (checkinReturnMode) "That's okay. Want to return to this focus?"
+                    else "Still with this focus?", 13f, Color.WHITE
+                ).apply { setPadding(dp(6), dp(8), 0, dp(7)) })
+                val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+                if (checkinReturnMode) {
+                    row.addView(chip("↪ Return") { answerCheckin(true) },
+                        LinearLayout.LayoutParams(0, dp(48), 1f))
+                    row.addView(chip("Take a break") { pauseSession() },
+                        LinearLayout.LayoutParams(0, dp(48), 1f).apply { leftMargin = dp(8) })
+                } else {
+                    row.addView(chip("✓ Yes") { answerCheckin(true) },
+                        LinearLayout.LayoutParams(0, dp(48), 1f))
+                    row.addView(chip("Drifted") { answerCheckin(false) },
+                        LinearLayout.LayoutParams(0, dp(48), 1f).apply { leftMargin = dp(8) })
+                    row.addView(chip("Break") { pauseSession() },
+                        LinearLayout.LayoutParams(0, dp(48), 1f).apply { leftMargin = dp(8) })
+                }
                 box.addView(row, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(12) })
             } else {
                 val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
