@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.graphics.Color
+import android.content.res.ColorStateList
 import android.graphics.PixelFormat
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -35,6 +36,8 @@ class FocusOverlayService : Service() {
     private var params: WindowManager.LayoutParams? = null
     private var durationLabel: TextView? = null
     private var statusLabel: TextView? = null
+    private var focusProgress: ProgressBar? = null
+    private var backOnTrackUntilMs = 0L
     private var task = ""
     private var startedAtWall = 0L
     private var hasActiveSession = false
@@ -108,6 +111,7 @@ class FocusOverlayService : Service() {
                 checkinsConfirmed = 0
                 distractionsNoticed = 0
                 returnsToFocus = 0
+                backOnTrackUntilMs = 0L
                 compact = false
                 beginForeground()
                 renderOverlay()
@@ -150,7 +154,10 @@ class FocusOverlayService : Service() {
 
     private fun answerCheckin(onTrack: Boolean) {
         if (onTrack) {
-            if (checkinReturnMode) returnsToFocus++ else checkinsConfirmed++
+            if (checkinReturnMode) {
+                returnsToFocus++
+                backOnTrackUntilMs = elapsedMs() + 8_000L
+            } else checkinsConfirmed++
             clearCheckin()
         } else {
             distractionsNoticed++
@@ -186,12 +193,25 @@ class FocusOverlayService : Service() {
             if (elapsed < targetMs) "${timeString(elapsed)} / ${timeString(targetMs)}"
             else "${timeString(elapsed)} · goal reached"
         }
-        statusLabel?.setTextColor(if (paused) 0xFFFFC67B.toInt() else 0xFF98E9B8.toInt())
-        statusLabel?.text = when {
+        // Timed sessions receive quiet, visual-only progress feedback.
+        // On extending a session, progress reflects the new target.
+        focusProgress?.progress = if (targetMs > 0L) {
+            ((elapsed.coerceAtMost(targetMs) * 1000L) / targetMs).toInt().coerceIn(0, 1000)
+        } else 0
+        val status = when {
             paused -> "●  PAUSED"
             targetPrompted -> "●  GOAL REACHED"
+            showCheckin && checkinReturnMode -> "●  READY TO RETURN"
+            showCheckin -> "●  GENTLE CHECK-IN"
+            backOnTrackUntilMs > elapsed -> "●  BACK ON TRACK"
             else -> "●  IN FOCUS"
         }
+        statusLabel?.text = status
+        statusLabel?.setTextColor(when {
+            paused -> 0xFFFFC67B.toInt()
+            showCheckin -> 0xFFCEB6FF.toInt()
+            else -> 0xFF98E9B8.toInt()
+        })
     }
 
     private fun renderOverlay() {
@@ -243,6 +263,19 @@ class FocusOverlayService : Service() {
                 setOnClickListener { finishSession() }
             }, LinearLayout.LayoutParams(dp(48), dp(48)))
             box.addView(header)
+            if (targetMs > 0L) {
+                focusProgress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+                    isIndeterminate = false
+                    max = 1000
+                    progressTintList = ColorStateList.valueOf(0xFFAD92F5.toInt())
+                    progressBackgroundTintList = ColorStateList.valueOf(0xFF4A3E5A.toInt())
+                    contentDescription = "Time focused toward this session's goal"
+                }
+                box.addView(focusProgress, LinearLayout.LayoutParams(-1, dp(4)).apply {
+                    leftMargin = dp(54); rightMargin = dp(48); topMargin = dp(7)
+                    bottomMargin = dp(4)
+                })
+            }
 
             if (showChoice) {
                 box.addView(text("Time's up! Want to keep going?", 13f, Color.WHITE).apply {
@@ -324,7 +357,7 @@ class FocusOverlayService : Service() {
 
     private fun removeOverlay() {
         overlay?.let { runCatching { window.removeView(it) } }
-        overlay = null; durationLabel = null; statusLabel = null
+        overlay = null; durationLabel = null; statusLabel = null; focusProgress = null
     }
 
     private fun finishSession() {
