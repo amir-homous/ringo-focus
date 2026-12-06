@@ -24,7 +24,7 @@ class HistoryActivity : Activity() {
     }
 
     private fun render() {
-        val scroll = ScrollView(this).apply { fillViewport = true; setBackgroundColor(0xFF15121F.toInt()) }
+        val scroll = ScrollView(this).apply { isFillViewport = true; setBackgroundColor(0xFF15121F.toInt()) }
         root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(22), dp(28), dp(22), dp(28))
