@@ -162,3 +162,12 @@ GitHub Actions debug APKs may be signed with **different debug keys** between ru
 - Expand/collapse task groups after scrolling and check that viewport is preserved without skipping the selected task.
 - Delete a session from its expanded panel, verify session counts and total focus update without duplicate items.
 - Verify old imported records, long Persian task titles, Android 11 and 15, and Home navigation.
+
+## v0.4.11 bilingual preview (code only until device QA)
+- Home now has an explicit language toggle **فارسی / English**. Selection is stored on the device and shared with the overlay service.
+- Core Home form, timer presets, check-in modes, active session status, overlay controls, check-in prompts and session notifications are translated in Persian mode; English remains available.
+- Task titles and previously saved records are never translated, renamed or migrated when changing language.
+- This is a **first bilingual preview**, not full Persian localization: Journey, backup screen, historical outcome labels, RTL layout mirroring, font selection and all accessibility copy still require follow-up.
+- On device: switch to Persian, start a 1-minute test, pause/resume, check goal reached, inspect notification and overlay, finish; switch back to English; verify the active session and records stay intact.
+- Test long mixed-script task titles and right-to-left input; verify buttons do not overlap at increased accessibility font size.
+- Changing language during an active focus may require re-rendering the floating overlay (e.g. pause/resume) for all strings to refresh. This is a known alpha limitation.
