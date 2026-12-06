@@ -49,6 +49,9 @@ class FocusOverlayService : Service() {
     private var checkinReturnMode = false
     private var checkinIntervalMs = 0L
     private var nextCheckinAtMs = Long.MAX_VALUE
+    private var checkinsConfirmed = 0
+    private var distractionsNoticed = 0
+    private var returnsToFocus = 0
     private val handler = Handler(Looper.getMainLooper())
     private val ticker = object : Runnable {
         override fun run() {
@@ -102,6 +105,9 @@ class FocusOverlayService : Service() {
                 showChoice = false
                 showCheckin = false
                 checkinReturnMode = false
+                checkinsConfirmed = 0
+                distractionsNoticed = 0
+                returnsToFocus = 0
                 compact = false
                 beginForeground()
                 renderOverlay()
@@ -144,10 +150,18 @@ class FocusOverlayService : Service() {
 
     private fun answerCheckin(onTrack: Boolean) {
         if (onTrack) {
+            if (checkinReturnMode) returnsToFocus++ else checkinsConfirmed++
             clearCheckin()
         } else {
+            distractionsNoticed++
             checkinReturnMode = true
         }
+        renderOverlay()
+    }
+
+    private fun snoozeCheckin() {
+        // Explicit postponement: no additional sounds, notifications or penalties.
+        clearCheckin()
         renderOverlay()
     }
 
@@ -259,6 +273,8 @@ class FocusOverlayService : Service() {
                         LinearLayout.LayoutParams(0, dp(48), 1f).apply { leftMargin = dp(8) })
                 }
                 box.addView(row, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(12) })
+                box.addView(chip("Not now · ask me later") { snoozeCheckin() },
+                    LinearLayout.LayoutParams(-1, dp(40)).apply { topMargin = dp(8) })
             } else {
                 val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
                 row.addView(chip(if (paused) "▶ Resume" else "Ⅱ Pause") {
@@ -316,7 +332,8 @@ class FocusOverlayService : Service() {
         hasActiveSession = false
         val focusedMs = elapsedMs()
         val finishedAt = System.currentTimeMillis()
-        val id = SessionStore.add(this, task, startedAtWall, finishedAt, focusedMs, (targetMs / 60_000L).toInt())
+        val id = SessionStore.add(this, task, startedAtWall, finishedAt, focusedMs,
+            (targetMs / 60_000L).toInt(), checkinsConfirmed, distractionsNoticed, returnsToFocus)
         handler.removeCallbacks(ticker)
         removeOverlay()
         stopForeground(STOP_FOREGROUND_REMOVE)
