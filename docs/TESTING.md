@@ -114,3 +114,12 @@ GitHub Actions debug APKs may be signed with **different debug keys** between ru
 - Compact mode: companion face updates; returning to expanded mode restores the current state.
 - All cat faces are **temporary emoji placeholders**. Final Ringo character artwork is not yet implemented and requires approved assets; emoji appearance varies by Android device.
 - No audio, haptic feedback or automatic app monitoring was added. Check overlay height/touch behavior around system bars and long Persian task titles on device.
+
+## 2026-12-06 real-device check: early successful finish, imported history, debug signature conflict
+- User installed latest debug prototype only after an Android **"App not installed as package conflicts with an existing package"** error. User elected to uninstall an earlier debug build, then reimport a previously exported JSON backup. Import and displayed history worked on device.
+- Screenshot shows **5 finished sessions, 27m 28s focused** with card states, plus an active 15-minute session with lavender progress bar.
+- One session was "Komak be mohsen" (helping a friend) with **11m 7s focused**, task marked completed. User reports the real-world task was fully achieved well before its planned 15-minute focus interval. All check-in buttons worked as expected in the tested session; the 15-minute deadline prompt was not reached, so **remains untested in this session**.
+- Design conclusion: finishing early and reaching the underlying task objective must count as success, independent of filling the timer. Do not infer success solely from the timer, and do not call a session failure because its planned duration was not reached.
+- The package conflict most likely relates to inconsistent debug signing, but the screenshot alone does not establish a definitive cause; stable signing / Play Protect remain deferred by user's explicit prototype workflow preference.
+- v0.4.7 Journey now distinguishes "Finished before timer" from "Timer goal reached" and lets the user explicitly rate goal achievement. **This UI is source-implemented, not yet phone tested.**
+- QA: finish 11 of 15 minutes → summary says early with 4m remaining and offers goal outcome; finish after timer → says reached target; open focus (no target) → no timed status; marking session goal achieved must remain separate from task Completed/Reopen action.
