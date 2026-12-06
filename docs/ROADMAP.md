@@ -55,3 +55,10 @@
 
 ## Product principle clarified
 Projects are optional future containers. The core MVP has Tasks and Focus Sessions only, with distinct identities and lifecycle states. Finish ends a session; Mark task complete closes a task. Pause resumes the **same** session, while Continue starts a **new** session for the same task.
+
+## Focus-first development decision (2026-12-06)
+- User prioritizes developing core focus companion and experimentation over projects/subtasks.
+- Current quick-iteration policy: **defer Play Protect investigation and migration of current locally saved data**, while keeping both issues tracked for before external beta/public release. Tester may manually reinstall with explicit acceptance of data loss; do not claim a debug APK is safe/public-ready.
+- v0.4.3 adds **opt-in** Quiet (off by default), Gentle (10 focused minutes), and Supportive (5 focused minutes) check-ins on the overlay; "Drifted" opens a nonjudgmental return-or-break choice; no monitoring of foreground apps.
+- Next: actual device trials for check-in timing, distraction recovery, timer-end priority, Persian RTL and future companion visuals. Ringo Companion + Cozy Universe remains the selected narrative. Shared cooperative focus rooms remain an idea, not current scope (#9).
+- Signing key setup with Ubuntu computer is scheduled as a user reminder; do not block Android alpha experimentation on it.
