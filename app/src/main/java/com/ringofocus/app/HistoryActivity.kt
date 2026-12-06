@@ -132,6 +132,16 @@ class HistoryActivity : Activity() {
             "${TaskCatalog.duration(item.optLong("focusedMs"))} focused · ${TaskCatalog.duration(item.optLong("breakMs"))} paused · $date",
             12f, 0xFFE0D2EE.toInt(), false
         ))
+        val answered = item.optInt("checkinsConfirmed", 0)
+        val drifted = item.optInt("distractionsNoticed", 0)
+        val returned = item.optInt("returnsToFocus", 0)
+        if (answered + drifted + returned > 0) {
+            pane.addView(label(
+                "Ringo check-ins · $answered on track · $drifted noticed · $returned returns",
+                12f, 0xFFB79AF8.toInt(), false
+            ).apply { setPadding(0, dp(8), 0, 0) })
+        }
+
         val result = item.optString("result", "unrated")
         val outcome = when (result) {
             "completed" -> "✓ Session goal completed"
