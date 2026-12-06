@@ -40,3 +40,14 @@
 
 ## APK installation caveat
 GitHub Actions debug APKs may be signed with **different debug keys** between runs. If an update says 'App not installed', uninstall the older debug build (which may remove local app data) and install the new one. Do not rely on debug signing for production updates. Public testers should use official release assets once stable signing exists.
+
+## v0.4 real-device observations (2026-12-06)
+- Screenshots show Home with large New Focus action and two incomplete task cards, plus grouped Journey with task statuses and expandable saved sessions.
+- Persian task names are rendered legibly inside otherwise English UI; full RTL UI and language choice are **not implemented**.
+- One-minute goal reached; overlay offers +10 min / Pause / Finish. A resumed session shows 11:00 target after one-minute test.
+- Saved session history shows 1m20s focused / 54s paused, then two sessions totaling 3m14s.
+- Previous four-session / ~25-minute local history no longer appears after uninstalling v0.3 to install v0.4; data-loss prevention is a release blocker.
+- **Google Play Protect warning:** screen displays "Harmful app blocked"; do not assume a false positive, and do not request that testers disable Play Protect. Investigate before promoting APK widely. See Issue #5.
+- **Task model confusion:** ambiguous Completed vs session Done, title-based grouping and distinction between project/task/session. See Issue #6.
+- Top/bottom safe-area layout appears improved, but many form factors require QA.
+- No evidence that focus notifications caused a voice call to disconnect; controlled investigation is pending.
