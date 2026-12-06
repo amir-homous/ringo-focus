@@ -116,7 +116,7 @@ class FocusOverlayService : Service() {
     }
 
     private fun extendTenMinutes() {
-        targetMs = max(targetMs, elapsedMs()) + 10 * 60_000L
+        targetMs += 10 * 60_000L
         targetPrompted = false
         showChoice = false
         if (paused) { paused = false; activeFrom = SystemClock.elapsedRealtime() }
