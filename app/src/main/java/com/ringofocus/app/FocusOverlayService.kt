@@ -70,10 +70,10 @@ class FocusOverlayService : Service() {
             ACTION_PAUSE -> { pauseSession(); return START_NOT_STICKY }
             ACTION_RESUME -> { resumeSession(); return START_NOT_STICKY }
             ACTION_START -> {
-                val newTask = intent.getStringExtra(EXTRA_TASK)?.trim().orEmpty()
+                val newTask = intent?.getStringExtra(EXTRA_TASK)?.trim().orEmpty()
                 if (newTask.isEmpty()) { stopSelf(); return START_NOT_STICKY }
                 task = newTask
-                targetMs = intent.getIntExtra(EXTRA_MINUTES, 0).coerceAtLeast(0) * 60_000L
+                targetMs = (intent?.getIntExtra(EXTRA_MINUTES, 0) ?: 0).coerceAtLeast(0) * 60_000L
                 usedMs = 0L
                 activeFrom = SystemClock.elapsedRealtime()
                 paused = false
