@@ -33,3 +33,51 @@ Next distribution milestone:
 5. Inspect and resolve Play Protect warning before broad release; a release signature alone does not guarantee Play Protect approval.
 
 **Signing caveat:** a new stable *release* key will not match debug builds that people already installed. An in-place debug→release upgrade cannot preserve the old app data by default. A successful export/import must be used where possible.
+
+## Signed-candidate CI setup (prepared, not activated)
+
+The public repo now contains `.github/workflows/android-signed-candidate.yml` and an opt-in Gradle signing config. The workflow is **manual only**, restricted to `main`, and does **not** create a GitHub Release or publish an APK publicly. It requires the user to provision a stable private key. No signing key has been generated or stored by the assistant.
+
+### One-time: generate and protect your private release key
+
+On a trusted local machine with JDK installed:
+
+```bash
+mkdir -p "$HOME/.local/share/ringo-focus-signing"
+chmod 700 "$HOME/.local/share/ringo-focus-signing"
+keytool -genkeypair -v \
+  -keystore "$HOME/.local/share/ringo-focus-signing/ringo-release.jks" \
+  -alias ringo-release \
+  -keyalg RSA -keysize 3072 -validity 10000 \
+  -storetype PKCS12
+```
+
+Set a strong **private** password when prompted. Keep a second securely encrypted offline copy of the `.jks` and password information. Do not send the key or passwords in chats, screenshots, issue comments, command outputs or commits. If the key is lost, updating sideloaded releases signed with it can become impossible.
+
+### One-time: configure Actions Secrets
+
+Go to **GitHub repository → Settings → Secrets and variables → Actions → New repository secret** and set:
+
+| Secret | Value |
+|---|---|
+| `RINGO_KEYSTORE_BASE64` | Base64-encoded contents of the private `.jks` file (single line) |
+| `RINGO_STORE_PASSWORD` | Store password selected during creation |
+| `RINGO_KEY_ALIAS` | `ringo-release` |
+| `RINGO_KEY_PASSWORD` | Alias/key password (often the same for PKCS12) |
+
+On Linux, obtain base64 locally using `base64 -w 0 "$HOME/.local/share/ringo-focus-signing/ringo-release.jks"` and copy it **directly** into the GitHub secret input. Do not print it into publicly visible terminal logs, issue comments, or screenshots. GitHub secrets are encrypted at rest but CI jobs using those secrets can access signing material; restrict repository write/workflow access and review future workflow changes.
+
+### Build a candidate
+
+From the repository **Actions** tab, choose **Signed Android candidate (manual, not public release) → Run workflow → main**. CI verifies the signing signature, prints the public certificate fingerprint and SHA-256, then stores an authenticated **7-day artifact** named `ringo-focus-signed-candidate`.
+
+This is a **candidate, not approval**. First run needs your secrets; no successful signed run has been verified yet. Keep GitHub Actions artifact access controlled and don't promote it while Play Protect warning #5 is unresolved.
+
+### Upgrade caveat
+
+The same package ID (`com.ringofocus.app`) with a **different signing certificate** cannot upgrade the currently installed ephemeral-debug-key build in place. Start using stable release signing only after existing important history is backed up and a migration approach has been device-tested. Old v0.4 installations without export cannot be made magically recoverable by CI configuration.
+
+### Play Protect
+
+Per Google's [developer warning guidance](https://developers.google.com/android/play-protect/warning-dev-guidance), review the precise warning category and audit the app before appealing an incorrect classification. Stable signatures may improve update continuity, **but do not guarantee** that a harmful-app warning disappears. Do not instruct users to disable Play Protect.
+
