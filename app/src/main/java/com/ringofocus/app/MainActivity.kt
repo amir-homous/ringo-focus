@@ -10,6 +10,8 @@ import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.provider.Settings
 import android.view.Gravity
 import android.view.View
@@ -23,6 +25,17 @@ class MainActivity : Activity() {
     private lateinit var formTitle: TextView
     private lateinit var homeScroll: ScrollView
     private var requestedTask: String? = null
+    private val uiHandler = Handler(Looper.getMainLooper())
+    private var activePanel: LinearLayout? = null
+    private var activeInfo: TextView? = null
+    private var activeProgress: ProgressBar? = null
+    private var activeControl: TextView? = null
+    private val liveTick = object : Runnable {
+        override fun run() {
+            updateActiveFocus()
+            uiHandler.postDelayed(this, 1000L)
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -32,6 +45,13 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         renderHome()
+        uiHandler.removeCallbacks(liveTick)
+        uiHandler.post(liveTick)
+    }
+
+    override fun onPause() {
+        uiHandler.removeCallbacks(liveTick)
+        super.onPause()
     }
 
     private fun renderHome() {
@@ -55,6 +75,51 @@ class MainActivity : Activity() {
             setPadding(0, dp(14), 0, dp(5))
         })
         root.addView(text("Pick up where you left off, or begin something new.", 14f, 0xFFC9BED8.toInt(), false))
+
+        // One active session, visible above the New Focus form. Live values are
+        // read directly from the service, not mistaken for completed history.
+        activePanel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(16), dp(14), dp(16), dp(14))
+            background = rounded(0xFF2C253C.toInt(), 16)
+            visibility = View.GONE
+        }
+        activePanel?.addView(text("●  RINGO IS WITH YOU", 12f, 0xFF98E9B8.toInt(), true))
+        activeInfo = text("", 15f, Color.WHITE, true).apply {
+            setPadding(0, dp(9), 0, dp(9))
+        }
+        activePanel?.addView(activeInfo)
+        activeProgress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+            max = 1000
+            isIndeterminate = false
+            progressTintList = android.content.res.ColorStateList.valueOf(0xFFAD92F5.toInt())
+            progressBackgroundTintList = android.content.res.ColorStateList.valueOf(0xFF4A3E5A.toInt())
+        }
+        activePanel?.addView(activeProgress, LinearLayout.LayoutParams(-1, dp(5)).apply {
+            bottomMargin = dp(12)
+        })
+        val liveButtons = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        activeControl = control("Ⅱ Pause", 0xFF6550A0.toInt()) {
+            val current = FocusOverlayService.currentFocus() ?: return@control
+            startService(Intent(this, FocusOverlayService::class.java).apply {
+                action = if (current.paused) FocusOverlayService.ACTION_RESUME else FocusOverlayService.ACTION_PAUSE
+            })
+            uiHandler.postDelayed({ updateActiveFocus() }, 100L)
+        }
+        liveButtons.addView(activeControl, LinearLayout.LayoutParams(0, dp(48), 1f))
+        liveButtons.addView(control("✓ Finish", 0xFF514268.toInt()) {
+            if (FocusOverlayService.currentFocus() != null) {
+                startService(Intent(this, FocusOverlayService::class.java).apply {
+                    action = FocusOverlayService.ACTION_STOP
+                })
+                uiHandler.postDelayed({ updateActiveFocus() }, 100L)
+            }
+        }, LinearLayout.LayoutParams(0, dp(48), 1f).apply { leftMargin = dp(10) })
+        activePanel?.addView(liveButtons)
+        root.addView(activePanel, LinearLayout.LayoutParams(-1, -2).apply {
+            topMargin = dp(18); bottomMargin = dp(9)
+        })
+        updateActiveFocus()
 
         val newFocus = control("+  New Focus", 0xFF8055E9.toInt()) { showForm("") }
         root.addView(newFocus, LinearLayout.LayoutParams(-1, dp(56)).apply {
@@ -157,7 +222,7 @@ class MainActivity : Activity() {
         root.addView(control("Journey · History & completed tasks", 0xFF423552.toInt()) {
             startActivity(Intent(this, HistoryActivity::class.java))
         }, LinearLayout.LayoutParams(-1, dp(54)).apply { topMargin = dp(9) })
-        root.addView(text("Prototype 0.4.3 · Optional gentle check-ins", 11f, 0xFF9286A5.toInt(), false).apply {
+        root.addView(text("Prototype 0.4.9 · Active focus & gentle motion", 11f, 0xFF9286A5.toInt(), false).apply {
             setPadding(0, dp(18), 0, dp(8))
         })
 
@@ -165,6 +230,31 @@ class MainActivity : Activity() {
             checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 12)
         }
+    }
+
+    private fun updateActiveFocus() {
+        val current = FocusOverlayService.currentFocus()
+        activePanel?.visibility = if (current == null) View.GONE else View.VISIBLE
+        if (current == null) return
+        val seconds = current.elapsedMs / 1000
+        val elapsed = "%02d:%02d".format(seconds / 60, seconds % 60)
+        val target = if (current.targetMs > 0) {
+            val planned = current.targetMs / 1000
+            " / %02d:%02d".format(planned / 60, planned % 60)
+        } else " · Open focus"
+        val state = when {
+            current.paused -> "Paused"
+            current.goalReached -> "Goal reached"
+            current.waitingForCheckin -> "Checking in"
+            else -> "In focus"
+        }
+        activeInfo?.text = "${current.task}\n$state · $elapsed$target"
+        activeControl?.text = if (current.paused) "▶ Resume" else "Ⅱ Pause"
+        activeProgress?.visibility = if (current.targetMs > 0) View.VISIBLE else View.GONE
+        activeProgress?.progress = if (current.targetMs > 0) {
+            (current.elapsedMs.coerceAtMost(current.targetMs) * 1000L / current.targetMs)
+                .toInt().coerceIn(0, 1000)
+        } else 0
     }
 
     private fun showForm(task: String) {
@@ -184,6 +274,10 @@ class MainActivity : Activity() {
     }
 
     private fun startFocus() {
+        if (FocusOverlayService.currentFocus() != null) {
+            Toast.makeText(this, "Finish the current focus before starting another.", Toast.LENGTH_LONG).show()
+            return
+        }
         val task = taskInput.text.toString().trim()
         if (task.isBlank()) { taskInput.error = "Enter one task"; return }
         getPreferences(MODE_PRIVATE).edit()
