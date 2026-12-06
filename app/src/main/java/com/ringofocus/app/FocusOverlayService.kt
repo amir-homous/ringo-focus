@@ -25,6 +25,8 @@ class FocusOverlayService : Service() {
         const val ACTION_STOP = "com.ringofocus.app.STOP"
         const val ACTION_PAUSE = "com.ringofocus.app.PAUSE"
         const val ACTION_RESUME = "com.ringofocus.app.RESUME"
+        const val ACTION_APP_VISIBILITY = "com.ringofocus.app.APP_VISIBILITY"
+        const val EXTRA_APP_VISIBLE = "app_visible"
         const val EXTRA_TASK = "task"
         const val EXTRA_MINUTES = "minutes"
         const val EXTRA_CHECKIN_MINUTES = "checkin_minutes"
@@ -72,6 +74,8 @@ class FocusOverlayService : Service() {
     private var activeFrom = 0L
     private var paused = false
     private var compact = false
+    private var appVisible = false
+    private var expandInsideApp = false
     private var targetPrompted = false
     private var showChoice = false
     private var showCheckin = false
@@ -114,6 +118,15 @@ class FocusOverlayService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
+            ACTION_APP_VISIBILITY -> {
+                val visible = intent.getBooleanExtra(EXTRA_APP_VISIBLE, false)
+                if (visible != appVisible) {
+                    appVisible = visible
+                    expandInsideApp = false
+                    if (hasActiveSession) renderOverlay()
+                }
+                return START_NOT_STICKY
+            }
             ACTION_STOP -> { finishSession(); return START_NOT_STICKY }
             ACTION_PAUSE -> { pauseSession(); return START_NOT_STICKY }
             ACTION_RESUME -> { resumeSession(); return START_NOT_STICKY }
@@ -140,6 +153,8 @@ class FocusOverlayService : Service() {
                 returnsToFocus = 0
                 backOnTrackUntilMs = 0L
                 compact = false
+                appVisible = RingoApp.insideApp
+                expandInsideApp = false
                 beginForeground()
                 renderOverlay()
                 handler.removeCallbacks(ticker)
@@ -266,10 +281,15 @@ class FocusOverlayService : Service() {
     }
 
     private fun renderOverlay() {
+        // App screens already show active focus controls. Collapse the overlay
+        // inside Ringo unless the user expands it or an important prompt is due.
+        // Never lose a check-in or timer-end choice to auto-compact behavior.
+        val collapsed = compact || (appVisible && !expandInsideApp &&
+            !showChoice && !showCheckin && !targetPrompted)
         val oldParams = params
         removeOverlay()
         val p = WindowManager.LayoutParams(
-            if (compact) dp(148) else dp(310),
+            if (collapsed) dp(148) else dp(310),
             WindowManager.LayoutParams.WRAP_CONTENT,
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
@@ -288,9 +308,15 @@ class FocusOverlayService : Service() {
         val header = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL; orientation = LinearLayout.HORIZONTAL }
         val cat = text("🐱", 28f, Color.WHITE).apply {
             gravity = Gravity.CENTER
-            contentDescription = l(if (compact) "Expand focus card" else "Minimize focus card")
+            contentDescription = l(if (collapsed) "Expand focus card" else "Minimize focus card")
             setOnClickListener {
-                compact = !compact
+                if (collapsed) {
+                    compact = false
+                    expandInsideApp = true
+                } else {
+                    compact = true
+                    expandInsideApp = false
+                }
                 // Do not lose timer-end choices or check-ins when minimizing the card.
                 renderOverlay()
             }
@@ -312,7 +338,7 @@ class FocusOverlayService : Service() {
             }
         }
         header.addView(cat, LinearLayout.LayoutParams(dp(54), dp(49)))
-        if (compact) {
+        if (collapsed) {
             durationLabel = text("", 12f, 0xFFE0D4F4.toInt()).apply { gravity = Gravity.CENTER_VERTICAL }
             header.addView(durationLabel)
             box.addView(header)
