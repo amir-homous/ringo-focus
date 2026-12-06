@@ -219,7 +219,7 @@ class MainActivity : Activity() {
                 }
                 card.addView(text(task.title, 16f, Color.WHITE, true).apply { maxLines = 3 })
                 card.addView(text(
-                    if (RingoLanguage.isPersian(this)) "${task.sessions.size} جلسه تمرکز · ${TaskCatalog.duration(task.focusedMs)}" else "${task.sessions.size} focus ${if (task.sessions.size == 1) "session" else "sessions"} · ${TaskCatalog.duration(task.focusedMs)}",
+                    if (RingoLanguage.isPersian(this)) "${RingoLanguage.digits(task.sessions.size.toString())} جلسه تمرکز · ${RingoLanguage.duration(this, task.focusedMs)}" else "${task.sessions.size} focus ${if (task.sessions.size == 1) "session" else "sessions"} · ${TaskCatalog.duration(task.focusedMs)}",
                     12f, 0xFFC4B7D4.toInt(), false
                 ).apply { setPadding(0, dp(6), 0, dp(12)) })
                 val actions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
@@ -237,7 +237,7 @@ class MainActivity : Activity() {
         root.addView(control("Journey · History & completed tasks", 0xFF423552.toInt()) {
             startActivity(Intent(this, HistoryActivity::class.java))
         }, LinearLayout.LayoutParams(-1, dp(54)).apply { topMargin = dp(9) })
-        root.addView(text("Prototype 0.4.11 · Persian / English preview", 11f, 0xFF9286A5.toInt(), false).apply {
+        root.addView(text(if (RingoLanguage.isPersian(this)) "نسخه آزمایشی ۰.۴.۱۳ · نمایش زمان و راست‌به‌چپ" else "Prototype 0.4.13 · RTL clock and readability", 11f, 0xFF9286A5.toInt(), false).apply {
             setPadding(0, dp(18), 0, dp(8))
         })
 
@@ -253,17 +253,18 @@ class MainActivity : Activity() {
         if (current == null) return
         val seconds = current.elapsedMs / 1000
         val elapsed = "%02d:%02d".format(seconds / 60, seconds % 60)
-        val target = if (current.targetMs > 0) {
+        val timing = if (current.targetMs > 0) {
             val planned = current.targetMs / 1000
-            " / %02d:%02d".format(planned / 60, planned % 60)
-        } else " · ${RingoLanguage.tr(this, "Open focus")}"
+            val target = "%02d:%02d".format(planned / 60, planned % 60)
+            RingoLanguage.clock(this, elapsed, target)
+        } else RingoLanguage.clock(this, elapsed) + " · ${RingoLanguage.tr(this, "Open focus")}"
         val state = when {
             current.paused -> "Paused"
             current.goalReached -> "Goal reached"
             current.waitingForCheckin -> "Checking in"
             else -> "In focus"
         }
-        activeInfo?.text = "${current.task}\n${RingoLanguage.tr(this, state)} · $elapsed$target"
+        activeInfo?.text = "${current.task}\n${RingoLanguage.tr(this, state)} · $timing"
         activeControl?.text = RingoLanguage.tr(this, if (current.paused) "▶ Resume" else "Ⅱ Pause")
         activeProgress?.visibility = if (current.targetMs > 0) View.VISIBLE else View.GONE
         activeProgress?.progress = if (current.targetMs > 0) {
