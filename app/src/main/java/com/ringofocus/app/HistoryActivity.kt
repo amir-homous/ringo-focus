@@ -38,7 +38,7 @@ class HistoryActivity : Activity() {
         })
         val entries = SessionStore.all(this)
         val total = entries.sumOf { it.optLong("focusedMs", 0L) }
-        root.addView(label("${entries.size} sessions  ·  ${minutes(total)} focused", 15f, 0xFFD4C8E6.toInt(), false))
+        root.addView(label("${entries.size} ${if (entries.size == 1) "session" else "sessions"}  ·  ${minutes(total)} focused", 15f, 0xFFD4C8E6.toInt(), false))
 
         val back = action("←  New focus", 0xFF8055E9.toInt()) {
             startActivity(Intent(this, MainActivity::class.java))
@@ -118,8 +118,12 @@ class HistoryActivity : Activity() {
     }
 
     private fun minutes(ms: Long): String {
-        val total = ms / 60_000
-        return if (total >= 60) "${total / 60}h ${total % 60}m" else "${total}m"
+        val seconds = ms.coerceAtLeast(0L) / 1_000L
+        return when {
+            seconds < 60 -> "${seconds}s"
+            seconds < 3_600 -> "${seconds / 60}m ${seconds % 60}s"
+            else -> "${seconds / 3_600}h ${(seconds % 3_600) / 60}m"
+        }
     }
     private fun label(s: String, size: Float, color: Int, bold: Boolean): TextView =
         TextView(this).apply {
