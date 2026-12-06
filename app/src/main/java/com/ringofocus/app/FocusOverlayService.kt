@@ -239,9 +239,10 @@ class FocusOverlayService : Service() {
         }
         companionHint?.text = l(hint)
         companionHint?.visibility = if (hint.isEmpty()) View.GONE else View.VISIBLE
-        durationLabel?.text = if (targetMs == 0L) timeString(elapsed) else {
-            if (elapsed < targetMs) "${timeString(elapsed)} / ${timeString(targetMs)}"
-            else "${timeString(elapsed)} · ${l("goal reached")}"
+        durationLabel?.text = when {
+            targetMs == 0L -> RingoLanguage.clock(this, timeString(elapsed))
+            elapsed < targetMs -> RingoLanguage.clock(this, timeString(elapsed), timeString(targetMs))
+            else -> RingoLanguage.clock(this, timeString(elapsed)) + " · ${l("goal reached")}"
         }
         // Timed sessions receive quiet, visual-only progress feedback.
         // On extending a session, progress reflects the new target.
