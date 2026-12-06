@@ -205,3 +205,16 @@ GitHub Actions debug APKs may be signed with **different debug keys** between ru
 - Pause/resume and end a session from either floating overlay or Home; ensure only one session is saved to Journey.
 - Verify with Android 11 and 15, landscape, long mixed Persian/English title, large font, reduced animation and drag positions.
 - No new Android permission added. App visibility is tracked only for Ringo's own Activities, not other apps; nothing about foreground app names or external screen content is collected.
+
+## v0.4.14 real device confirmation (2026-12-06)
+- User confirmed **Smart Overlay auto-compacted successfully** when opening Ringo screens during the real-device test.
+- No new crashes or focus-loss were reported in this feedback; this does not certify every scenario (check-in/goal prompts while inside the app are still separate regression cases).
+
+## v0.4.15 bilingual typography / spacing QA (source built; device testing pending)
+- Shared Android system typeface fallback, explicit fa-IR / English text locale and first-strong script direction across Home, Journey, Backup and floating overlay.
+- Persian labels align with text direction while action buttons stay centered; buttons can use up to 2 lines to avoid clipping long translated check-in choices.
+- The Home footer reads the actual Android app version dynamically rather than showing a stale hardcoded prototype version.
+- On both language settings, check Home task titles, spinner text, current-focus panel, Persian Journey details and Backup dialogs. Verify that long bilingual focus titles, accessibility larger font and narrow screen widths remain legible.
+- Check 3-button check-in prompt: especially Persian “حواسم پرت شد”, and “۱۰+ دقیقه” on the goal prompt at larger font scales.
+- Font clarification: **v0.4.15 uses Android system font fallback. Vazirmatn/Inter files have NOT been bundled**. A distinct font-license and packaging milestone remains open.
+- No changes to timer persistence, session IDs, JSON backup structure or Play Protect/signing logic in this patch.
