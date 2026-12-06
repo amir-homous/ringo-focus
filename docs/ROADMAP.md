@@ -45,3 +45,13 @@
 - Preserve development screenshots, actual timestamps and technical milestones for a truthful personal case study of idea-to-working-prototype with AI assistance.
 - Plan a consent-based small tester cohort and later public Release/Play Store promotion; don't treat raw GitHub Actions debug APK as an unrestricted general release.
 - Improve history export/backups and stable release signing before asking testers with valuable local data to upgrade often.
+
+## Release blockers from live v0.4 testing
+1. **Play Protect harmful-app block** (#5): investigate classification/security first. No broad APK promotion until resolved.
+2. **Data-safe upgrades** (#3): stable signing, verified in-place upgrade, export/backup path for existing focus history.
+3. **Task IDs and understandable status semantics** (#6): task versus focus session, continuation as a new session on the same task, legacy migration.
+4. **Accessibility/localization**: Persian/English with true RTL and licensed fonts, as a distinct milestone; approved Ringo art later.
+5. **Session restart / call interruption QA** (#4): avoid implying notifications caused call disconnects without tests.
+
+## Product principle clarified
+Projects are optional future containers. The core MVP has Tasks and Focus Sessions only, with distinct identities and lifecycle states. Finish ends a session; Mark task complete closes a task. Pause resumes the **same** session, while Continue starts a **new** session for the same task.
