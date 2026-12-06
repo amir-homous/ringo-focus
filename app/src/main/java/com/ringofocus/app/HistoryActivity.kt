@@ -9,6 +9,7 @@ import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.text.format.DateFormat
 import android.view.Gravity
+import android.view.View
 import android.widget.*
 import org.json.JSONObject
 import java.util.Date
@@ -16,127 +17,175 @@ import java.util.Date
 class HistoryActivity : Activity() {
     private lateinit var root: LinearLayout
     private var highlightedId = ""
+    private var openTaskKey: String? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        highlightedId = intent.getStringExtra("session_id").orEmpty()
+        highlightedId = intent?.getStringExtra("session_id").orEmpty()
+        if (highlightedId.isNotBlank()) {
+            val recent = SessionStore.all(this).find { it.optString("id") == highlightedId }
+            openTaskKey = recent?.optString("task")?.let { TaskCatalog.key(it) }
+        }
         render()
     }
 
+    override fun onResume() { super.onResume(); render() }
+
     private fun render() {
-        val scroll = ScrollView(this).apply { isFillViewport = true; setBackgroundColor(0xFF15121F.toInt()) }
-        root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(22), dp(28), dp(22), dp(28))
+        val scroll = ScrollView(this).apply {
+            isFillViewport = true
+            setBackgroundColor(0xFF15121F.toInt())
         }
+        root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         scroll.addView(root)
         setContentView(scroll)
+        UiInsets.apply(scroll, dp(22), dp(12), dp(22), dp(20))
 
         root.addView(label("🐱  RINGO JOURNEY", 14f, 0xFFB89BFF.toInt(), true))
-        root.addView(label("Your focus sessions", 26f, Color.WHITE, true).apply {
-            setPadding(0, dp(12), 0, dp(14))
+        root.addView(label("Your focus journey", 26f, Color.WHITE, true).apply {
+            setPadding(0, dp(12), 0, dp(12))
         })
         val entries = SessionStore.all(this)
         val total = entries.sumOf { it.optLong("focusedMs", 0L) }
-        root.addView(label("${entries.size} ${if (entries.size == 1) "session" else "sessions"}  ·  ${minutes(total)} focused", 15f, 0xFFD4C8E6.toInt(), false))
+        root.addView(label(
+            "${entries.size} ${if (entries.size == 1) "session" else "sessions"} · ${TaskCatalog.duration(total)} focused",
+            14f, 0xFFD4C8E6.toInt(), false
+        ))
 
-        val back = action("←  New focus", 0xFF8055E9.toInt()) {
+        root.addView(action("← Home & New Focus", 0xFF8055E9.toInt()) {
             startActivity(Intent(this, MainActivity::class.java))
             finish()
-        }
-        root.addView(back, LinearLayout.LayoutParams(-1, dp(52)).apply { topMargin = dp(18); bottomMargin = dp(17) })
-        if (entries.isEmpty()) {
-            root.addView(label("No finished sessions yet. Ringo will save them here when you choose Finish.", 15f, 0xFFCBC2DC.toInt(), false))
+        }, LinearLayout.LayoutParams(-1, dp(52)).apply { topMargin = dp(18); bottomMargin = dp(18) })
+
+        val tasks = TaskCatalog.list(this)
+        if (tasks.isEmpty()) {
+            root.addView(label("No finished sessions yet. Ringo will save them when you finish a focus session.", 15f, 0xFFCBC2DC.toInt(), false))
             return
         }
 
-        entries.forEach { item ->
+        root.addView(label("TASKS & THEIR SESSIONS", 12f, 0xFFB89BFF.toInt(), true).apply {
+            setPadding(0, dp(3), 0, dp(12))
+        })
+
+        tasks.forEach { task ->
             val card = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
-                setPadding(dp(15), dp(14), dp(15), dp(14))
+                setPadding(dp(15), dp(15), dp(15), dp(15))
                 background = rounded(0xFF2C253C.toInt(), 18)
             }
-            if (item.optString("id") == highlightedId) {
-                card.addView(label("✓ SESSION SAVED", 11f, 0xFF9DE1B3.toInt(), true))
-            }
-            card.addView(label(item.optString("task"), 17f, Color.WHITE, true))
-            val date = DateFormat.format("MMM d · HH:mm", Date(item.optLong("endedAt"))).toString()
-            card.addView(label("${minutes(item.optLong("focusedMs"))} focused  ·  ${minutes(item.optLong("breakMs"))} paused  ·  $date", 12f, 0xFFBEAFD0.toInt(), false).apply {
-                setPadding(0, dp(8), 0, dp(9))
-            })
-            val outcomes = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-            val result = item.optString("result", "unrated")
-            val resultText = when(result) {
-                "completed" -> "✓ Completed"
-                "progress" -> "↗ Made progress"
-                "stopped" -> "○ Stopped for now"
-                else -> "How did this session go? (optional)"
-            }
-            outcomes.addView(label(resultText, 13f, 0xFFAFECB9.toInt(), false))
-            val choices = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-            val ids = listOf("completed" to "✓ Done", "progress" to "↗ Progress", "stopped" to "○ Stopped")
-            ids.forEachIndexed { index, pair ->
-                choices.addView(action(pair.second, if (result == pair.first) 0xFF478567.toInt() else 0xFF504363.toInt()) {
-                    SessionStore.setResult(this, item.optString("id"), pair.first)
-                    render()
-                }, LinearLayout.LayoutParams(0, dp(48), 1f).apply {
-                    if (index > 0) leftMargin = dp(8)
-                })
-            }
-            outcomes.addView(choices, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(7) })
-            card.addView(outcomes)
+            card.addView(label(task.title, 17f, Color.WHITE, true))
+            card.addView(label(
+                "${if (task.completed) "✓ Completed task" else "○ In progress"} · ${task.sessions.size} sessions · ${TaskCatalog.duration(task.focusedMs)} focused",
+                12f, if (task.completed) 0xFF93D4B4.toInt() else 0xFFBEB1D5.toInt(), false
+            ).apply { setPadding(0, dp(7), 0, dp(12)) })
 
-            val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-            row.addView(action("↻ Focus again", 0xFF614593.toInt()) {
-                startActivity(Intent(this, MainActivity::class.java).apply {
-                    putExtra("suggested_task", item.optString("task"))
-                })
-                finish()
+            val actions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            actions.addView(action(if (task.completed) "↺ Reopen task" else "✓ Complete task",
+                0xFF514268.toInt()) {
+                TaskCatalog.setCompleted(this, task.key, !task.completed)
+                render()
             }, LinearLayout.LayoutParams(0, dp(48), 1f))
-            row.addView(action("Delete", 0xFF473A4E.toInt()) {
-                AlertDialog.Builder(this).setTitle("Delete this session?")
-                    .setMessage("This removes the local record from this device.")
-                    .setNegativeButton("Cancel", null)
-                    .setPositiveButton("Delete") { _, _ ->
-                        SessionStore.delete(this, item.optString("id"))
-                        render()
-                    }.show()
-            }, LinearLayout.LayoutParams(0, dp(48), 1f).apply { leftMargin = dp(10) })
-            card.addView(row, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(12) })
+            actions.addView(action(if (openTaskKey == task.key) "Hide sessions" else "View sessions",
+                0xFF6550A0.toInt()) {
+                openTaskKey = if (openTaskKey == task.key) null else task.key
+                render()
+            }, LinearLayout.LayoutParams(0, dp(48), 1f).apply { leftMargin = dp(9) })
+            card.addView(actions)
+
+            if (openTaskKey == task.key) {
+                val sectionTitle = label("FOCUS SESSIONS", 11f, 0xFFBDA9E9.toInt(), true)
+                card.addView(sectionTitle, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(17); bottomMargin = dp(8) })
+                task.sessions.forEach { record -> renderSession(card, record) }
+            }
             root.addView(card, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(14) })
         }
 
         root.addView(action("Delete all history", 0xFF473A4E.toInt()) {
             AlertDialog.Builder(this).setTitle("Delete all focus history?")
-                .setMessage("This is permanent and only affects the history stored on this device.")
+                .setMessage("Permanently remove every saved session from this device?")
                 .setNegativeButton("Cancel", null)
                 .setPositiveButton("Delete all") { _, _ ->
                     SessionStore.clear(this)
+                    openTaskKey = null
                     render()
                 }.show()
-        }, LinearLayout.LayoutParams(-1, dp(48)))
+        }, LinearLayout.LayoutParams(-1, dp(50)).apply { topMargin = dp(6) })
     }
 
-    private fun minutes(ms: Long): String {
-        val seconds = ms.coerceAtLeast(0L) / 1_000L
-        return when {
-            seconds < 60 -> "${seconds}s"
-            seconds < 3_600 -> "${seconds / 60}m ${seconds % 60}s"
-            else -> "${seconds / 3_600}h ${(seconds % 3_600) / 60}m"
+    private fun renderSession(parent: LinearLayout, item: JSONObject) {
+        val pane = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(12), dp(12), dp(12), dp(12))
+            background = rounded(0xFF392E4A.toInt(), 14)
         }
+        if (item.optString("id") == highlightedId) {
+            pane.addView(label("✓ THIS SESSION WAS SAVED", 11f, 0xFF9DE1B3.toInt(), true).apply {
+                setPadding(0, 0, 0, dp(7))
+            })
+        }
+        val date = DateFormat.format("MMM d · HH:mm", Date(item.optLong("endedAt"))).toString()
+        pane.addView(label(
+            "${TaskCatalog.duration(item.optLong("focusedMs"))} focused · ${TaskCatalog.duration(item.optLong("breakMs"))} paused · $date",
+            12f, 0xFFE0D2EE.toInt(), false
+        ))
+        val result = item.optString("result", "unrated")
+        val outcome = when (result) {
+            "completed" -> "✓ Session goal completed"
+            "progress" -> "↗ Made progress"
+            "stopped" -> "○ Stopped for now"
+            else -> "How did this session go? (optional)"
+        }
+        pane.addView(label(outcome, 13f, 0xFFABDBBC.toInt(), false).apply {
+            setPadding(0, dp(10), 0, dp(8))
+        })
+        val outcomes = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        listOf("completed" to "✓ Done", "progress" to "↗ Progress", "stopped" to "○ Stopped")
+            .forEachIndexed { index, pair ->
+                outcomes.addView(action(pair.second,
+                    if (result == pair.first) 0xFF478567.toInt() else 0xFF504363.toInt()) {
+                    SessionStore.setResult(this, item.optString("id"), pair.first)
+                    render()
+                }, LinearLayout.LayoutParams(0, dp(48), 1f).apply {
+                    if (index > 0) leftMargin = dp(7)
+                })
+            }
+        pane.addView(outcomes)
+
+        val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        row.addView(action("▶ Focus again", 0xFF6550A0.toInt()) {
+            startActivity(Intent(this, MainActivity::class.java).apply {
+                putExtra("suggested_task", item.optString("task"))
+            })
+            finish()
+        }, LinearLayout.LayoutParams(0, dp(48), 1f))
+        row.addView(action("Delete session", 0xFF473A4E.toInt()) {
+            AlertDialog.Builder(this).setTitle("Delete this session?")
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Delete") { _, _ ->
+                    SessionStore.delete(this, item.optString("id"))
+                    render()
+                }.show()
+        }, LinearLayout.LayoutParams(0, dp(48), 1f).apply { leftMargin = dp(8) })
+        pane.addView(row, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(12) })
+        parent.addView(pane, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) })
     }
+
     private fun label(s: String, size: Float, color: Int, bold: Boolean): TextView =
         TextView(this).apply {
-            text = s; textSize = size; setTextColor(color)
+            text = s
+            textSize = size
+            setTextColor(color)
             if (bold) setTypeface(null, Typeface.BOLD)
         }
-    private fun action(s: String, color: Int, block: () -> Unit): TextView =
-        label(s, 13f, Color.WHITE, true).apply {
+
+    private fun action(s: String, color: Int, onTap: () -> Unit): TextView =
+        label(s, 12f, Color.WHITE, true).apply {
             gravity = Gravity.CENTER
             setPadding(dp(5), 0, dp(5), 0)
             background = rounded(color, 12)
-            setOnClickListener { block() }
+            setOnClickListener { onTap() }
         }
+
     private fun rounded(color: Int, radius: Int) = GradientDrawable().apply {
         setColor(color); cornerRadius = dp(radius).toFloat()
     }
