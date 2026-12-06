@@ -6,7 +6,7 @@
 
 The goal is **not** to become another complicated task manager. Ringo gently helps you remember what you meant to focus on—and return when your attention drifts.
 
-> **Alpha prototype — v0.4.14.** Active development; APK builds are for personal testing, not a Play Store or security-reviewed public release.
+> **Alpha prototype — v0.4.15.** Active development; APK builds are for personal testing, not a Play Store or security-reviewed public release.
 >
 > فارسی: رینگو فوکس یک همراه تمرکز برای اندروید است. هدفش کمک به حفظ تمرکز و برگشتن به کار اصلی است، نه مدیریت پروژه‌های پیچیده. رابط فارسی هنوز در مرحله اصلاح RTL و خوانایی قرار دارد.
 
@@ -31,7 +31,7 @@ The goal is **not** to become another complicated task manager. Ringo gently hel
 
 This app has been exercised on an Android 15 Xiaomi device and also installed in early form on Android 11. Device screenshots and feedback have demonstrated floating controls, Pause/Resume/Finish, recurring check-ins, target-reached prompt, session grouping and a manual Export → reinstall → Import round trip.
 
-**v0.4.14 auto-compact behavior has not yet been device-verified.** A passing CI build proves compilation, not usability or security. See [testing notes](docs/TESTING.md).
+**v0.4.14 auto-compact behavior has been confirmed on one real Android device; v0.4.15 typography changes await device testing.** A passing CI build proves compilation, not usability or security. See [testing notes](docs/TESTING.md).
 
 ## 📱 Install the latest alpha APK
 
@@ -62,6 +62,8 @@ This app has been exercised on an Android 15 Xiaomi device and also installed in
 ### Why the app can appear over other apps
 
 Ringo uses Android's `SYSTEM_ALERT_WINDOW` permission plus a foreground service to show a persistent, user-initiated floating reminder. It does **not** require access to which other apps you're using, screen recording, microphone data or a cloud account.
+
+**New in v0.4.15:** Shared Persian/English text styling across Home, Journey, Backup and the floating overlay. Text direction is script-aware, action buttons may wrap to two lines, and Home reads the installed app version automatically. The APK currently uses **Android system font fallback** rather than bundled Vazirmatn/Inter files; native font packaging remains on the roadmap.
 
 **New in v0.4.14:** While one of Ringo's own screens is in the foreground, the redundant floating card automatically collapses; leaving the app restores the previous overlay preference. Time-up and check-in choices remain visible and can still be handled. You can manually expand the card.
 
