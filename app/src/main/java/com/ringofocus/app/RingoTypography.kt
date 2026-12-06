@@ -33,7 +33,6 @@ object RingoTypography {
         view.ellipsize = if (button) TextUtils.TruncateAt.END else null
         if (button) {
             view.maxLines = 2
-            view.isAllCaps = false
         }
     }
 }
