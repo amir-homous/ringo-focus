@@ -18,6 +18,8 @@ class HistoryActivity : Activity() {
     private lateinit var root: LinearLayout
     private var highlightedId = ""
     private var openTaskKey: String? = null
+    private var openSessionId: String? = null
+    private var currentScroll: ScrollView? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -25,6 +27,7 @@ class HistoryActivity : Activity() {
         if (highlightedId.isNotBlank()) {
             val recent = SessionStore.all(this).find { it.optString("id") == highlightedId }
             openTaskKey = recent?.optString("task")?.let { TaskCatalog.key(it) }
+            openSessionId = highlightedId
         }
         render()
     }
@@ -32,13 +35,16 @@ class HistoryActivity : Activity() {
     override fun onResume() { super.onResume(); render() }
 
     private fun render() {
+        val previousScroll = currentScroll?.scrollY ?: 0
         val scroll = ScrollView(this).apply {
             isFillViewport = true
             setBackgroundColor(0xFF15121F.toInt())
         }
         root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         scroll.addView(root)
+        currentScroll = scroll
         setContentView(scroll)
+        scroll.post { scroll.scrollTo(0, previousScroll) }
         UiInsets.apply(scroll, dp(22), dp(12), dp(22), dp(20))
 
         root.addView(label("🐱  RINGO JOURNEY", 14f, 0xFFB89BFF.toInt(), true))
@@ -150,7 +156,7 @@ class HistoryActivity : Activity() {
             if (openTaskKey == task.key) {
                 val sectionTitle = label("FOCUS SESSIONS", 11f, 0xFFBDA9E9.toInt(), true)
                 card.addView(sectionTitle, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(17); bottomMargin = dp(8) })
-                task.sessions.forEach { record -> renderSession(card, record) }
+                task.sessions.forEachIndexed { index, record -> renderSession(card, record, index + 1) }
             }
             root.addView(card, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(14) })
         }
@@ -162,27 +168,54 @@ class HistoryActivity : Activity() {
                 .setPositiveButton("Delete all") { _, _ ->
                     SessionStore.clear(this)
                     openTaskKey = null
+                    openSessionId = null
+                    highlightedId = ""
                     render()
                 }.show()
         }, LinearLayout.LayoutParams(-1, dp(50)).apply { topMargin = dp(6) })
     }
 
-    private fun renderSession(parent: LinearLayout, item: JSONObject) {
+    private fun renderSession(parent: LinearLayout, item: JSONObject, sequence: Int) {
         val pane = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(12), dp(12), dp(12), dp(12))
             background = rounded(0xFF392E4A.toInt(), 14)
         }
-        if (item.optString("id") == highlightedId) {
+        val sessionId = item.optString("id")
+        val isOpen = openSessionId == sessionId
+        if (sessionId == highlightedId) {
             pane.addView(label("✓ THIS SESSION WAS SAVED", 11f, 0xFF9DE1B3.toInt(), true).apply {
                 setPadding(0, 0, 0, dp(7))
             })
         }
         val date = DateFormat.format("MMM d · HH:mm", Date(item.optLong("endedAt"))).toString()
+        val focusedMs = item.optLong("focusedMs", 0L)
+        val result = item.optString("result", "unrated")
+        val status = when (result) {
+            "completed" -> "✓ Goal done"
+            "progress" -> "↗ Progress"
+            "stopped" -> "○ Stopped"
+            else -> "○ Not rated"
+        }
         pane.addView(label(
-            "${TaskCatalog.duration(item.optLong("focusedMs"))} focused · ${TaskCatalog.duration(item.optLong("breakMs"))} paused · $date",
-            12f, 0xFFE0D2EE.toInt(), false
+            "SESSION $sequence · $date", 11f, 0xFFBDA9E9.toInt(), true
         ))
+        pane.addView(label(
+            "${TaskCatalog.duration(focusedMs)} focused  ·  $status",
+            13f, 0xFFE0D2EE.toInt(), false
+        ).apply { setPadding(0, dp(7), 0, dp(9)) })
+        pane.addView(action(if (isOpen) "Hide details" else "View details", 0xFF514268.toInt()) {
+            openSessionId = if (isOpen) null else sessionId
+            render()
+        }, LinearLayout.LayoutParams(-1, dp(40)))
+        if (!isOpen) {
+            parent.addView(pane, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) })
+            return
+        }
+        pane.addView(label(
+            "${TaskCatalog.duration(item.optLong("breakMs"))} paused · $date",
+            12f, 0xFFBEB1D5.toInt(), false
+        ).apply { setPadding(0, dp(9), 0, 0) })
         val answered = item.optInt("checkinsConfirmed", 0)
         val drifted = item.optInt("distractionsNoticed", 0)
         val returned = item.optInt("returnsToFocus", 0)
@@ -193,7 +226,6 @@ class HistoryActivity : Activity() {
             ).apply { setPadding(0, dp(8), 0, 0) })
         }
 
-        val focusedMs = item.optLong("focusedMs", 0L)
         val targetMinutes = item.optInt("targetMinutes", 0)
         if (targetMinutes > 0) {
             val targetMs = targetMinutes.toLong() * 60_000L
@@ -209,7 +241,6 @@ class HistoryActivity : Activity() {
                 ).apply { setPadding(0, dp(5), 0, 0) })
             }
         }
-        val result = item.optString("result", "unrated")
         val outcome = when (result) {
             "completed" -> "✓ Session goal achieved"
             "progress" -> "↗ Made progress"
