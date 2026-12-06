@@ -4,7 +4,7 @@
 
 An experimental Android-first focus companion. A small, draggable Ringo card reminds you what you chose to do—inside apps or while working on an offline goal like reading, exercising, or studying.
 
-**Current version:** 0.4.0 alpha (GitHub Actions build / device validation pending). Earlier 0.3 was tested on a phone: floating card, pause, finish, saved history, outcome selection, and +10-min extension.
+**Current version:** 0.4.2 alpha (CI build / device validation pending). Earlier 0.4 was installed and tested on a phone; security warning and safe upgrades are open issues.
 
 ## Current focus controls (v0.2+)
 - Open focus (no deadline) or optional 15, 25, 45, 60 minute target.
@@ -38,6 +38,13 @@ An experimental Android-first focus companion. A small, draggable Ringo card rem
 - Existing device-local session history is reused, not replaced.
 
 **Limitations:** task grouping currently matches normalized titles rather than stable task IDs, so similarly named distinct tasks may be grouped together. This is a migration-friendly beta UI, not yet a full project/subtask system. Finish still saves locally and opens history via a notification; Android may prevent background apps from automatically launching an Activity.
+
+## New in 0.4.2 — device-local JSON backup (device validation pending)
+- In Journey, tap **Export / Import backup** to save or restore focus sessions and task completion state.
+- Uses Android's system file picker without storage permission. Imports deduplicate by session ID and don't delete existing sessions.
+- The backup contains private task titles and timestamps: keep the file secure.
+- **Critical:** If Android refuses an in-place update from an older debug APK, **do not uninstall it** to obtain the export feature. Older builds cannot export, and uninstalling removes their history.
+- See [Backup, signing and migration limitations](docs/BACKUP_AND_SIGNING.md).
 
 ## Install an APK from GitHub Actions
 1. Open [Android debug APK workflow](https://github.com/amir-homous/ringo-focus/actions/workflows/android-apk.yml).
