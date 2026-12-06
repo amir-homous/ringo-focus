@@ -198,17 +198,17 @@ class FocusOverlayService : Service() {
                     setPadding(dp(6), dp(8), 0, dp(7))
                 })
                 val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-                row.addView(chip("+10 min") { extendTenMinutes() }, LinearLayout.LayoutParams(0, dp(43), 1f))
-                row.addView(chip("Pause") { pauseSession() }, LinearLayout.LayoutParams(0, dp(43), 1f))
-                row.addView(chip("Finish") { finishSession() }, LinearLayout.LayoutParams(0, dp(43), 1f))
-                box.addView(row)
+                row.addView(chip("+10 min") { extendTenMinutes() }, LinearLayout.LayoutParams(0, dp(48), 1f))
+                row.addView(chip("Pause") { pauseSession() }, LinearLayout.LayoutParams(0, dp(48), 1f).apply { leftMargin = dp(8) })
+                row.addView(chip("Finish") { finishSession() }, LinearLayout.LayoutParams(0, dp(48), 1f).apply { leftMargin = dp(8) })
+                box.addView(row, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(12) })
             } else {
                 val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
                 row.addView(chip(if (paused) "▶ Resume" else "Ⅱ Pause") {
                     if (paused) resumeSession() else pauseSession()
-                }, LinearLayout.LayoutParams(0, dp(42), 1f))
-                row.addView(chip("✓ Finish") { finishSession() }, LinearLayout.LayoutParams(0, dp(42), 1f))
-                box.addView(row)
+                }, LinearLayout.LayoutParams(0, dp(48), 1f))
+                row.addView(chip("✓ Finish") { finishSession() }, LinearLayout.LayoutParams(0, dp(48), 1f).apply { leftMargin = dp(10) })
+                box.addView(row, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(14) })
             }
         }
         // Drag on the card's empty/background area; buttons handle their own taps.
