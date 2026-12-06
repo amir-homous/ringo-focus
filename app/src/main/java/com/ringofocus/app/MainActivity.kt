@@ -70,7 +70,21 @@ class MainActivity : Activity() {
         setContentView(screen)
         UiInsets.apply(screen, dp(22), dp(12), dp(22), dp(18))
 
-        root.addView(text("🐱  RINGO FOCUS", 14f, 0xFFB79AF8.toInt(), true))
+        val languageRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        languageRow.addView(text("🐱  RINGO FOCUS", 14f, 0xFFB79AF8.toInt(), true),
+            LinearLayout.LayoutParams(0, -2, 1f))
+        val chooseLanguage = control(
+            if (RingoLanguage.isPersian(this)) "English" else "فارسی",
+            0xFF514268.toInt()
+        ) {
+            RingoLanguage.setPersian(this, !RingoLanguage.isPersian(this))
+            renderHome()
+        }
+        languageRow.addView(chooseLanguage, LinearLayout.LayoutParams(dp(96), dp(44)))
+        root.addView(languageRow)
         root.addView(text("One thing. Right now.", 27f, Color.WHITE, true).apply {
             setPadding(0, dp(14), 0, dp(5))
         })
@@ -136,7 +150,8 @@ class MainActivity : Activity() {
         taskInput = EditText(this).apply {
             setSingleLine(false)
             maxLines = 3
-            hint = "Work, workout, reading, anything..."
+            hint = RingoLanguage.tr(this@MainActivity, "Work, workout, reading, anything...")
+            textDirection = View.TEXT_DIRECTION_FIRST_STRONG
             setTextColor(Color.WHITE)
             setHintTextColor(0xFFA9A0B7.toInt())
             setPadding(dp(14), dp(10), dp(14), dp(10))
@@ -149,7 +164,7 @@ class MainActivity : Activity() {
         val durations = arrayOf(
             "Open focus · no deadline", "15 minutes", "25 minutes",
             "45 minutes", "60 minutes", "1 minute · quick timer test"
-        )
+        ).map { RingoLanguage.tr(this, it) }.toTypedArray()
         durationSpinner = Spinner(this).apply {
             adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, durations)
             setSelection(getPreferences(MODE_PRIVATE).getInt("last_duration_selection", 0).coerceIn(0, 5))
@@ -164,7 +179,7 @@ class MainActivity : Activity() {
             "Quiet · no check-ins",
             "Gentle · every 10 focused minutes",
             "Supportive · every 5 focused minutes"
-        )
+        ).map { RingoLanguage.tr(this, it) }.toTypedArray()
         checkinSpinner = Spinner(this).apply {
             adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, checkins)
             setSelection(getPreferences(MODE_PRIVATE).getInt("last_checkin_selection", 0).coerceIn(0, 2))
@@ -184,7 +199,7 @@ class MainActivity : Activity() {
         focusForm.visibility = if (initialTask != null) View.VISIBLE else View.GONE
         if (initialTask != null) {
             taskInput.setText(initialTask)
-            formTitle.text = if (initialTask.isBlank()) "NEW FOCUS SESSION" else "FOCUS ON THIS TASK AGAIN"
+            formTitle.text = RingoLanguage.tr(this, if (initialTask.isBlank()) "NEW FOCUS SESSION" else "FOCUS ON THIS TASK AGAIN")
         }
         requestedTask = null
 
@@ -204,7 +219,7 @@ class MainActivity : Activity() {
                 }
                 card.addView(text(task.title, 16f, Color.WHITE, true).apply { maxLines = 3 })
                 card.addView(text(
-                    "${task.sessions.size} focus ${if (task.sessions.size == 1) "session" else "sessions"} · ${TaskCatalog.duration(task.focusedMs)}",
+                    if (RingoLanguage.isPersian(this)) "${task.sessions.size} جلسه تمرکز · ${TaskCatalog.duration(task.focusedMs)}" else "${task.sessions.size} focus ${if (task.sessions.size == 1) "session" else "sessions"} · ${TaskCatalog.duration(task.focusedMs)}",
                     12f, 0xFFC4B7D4.toInt(), false
                 ).apply { setPadding(0, dp(6), 0, dp(12)) })
                 val actions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
@@ -222,7 +237,7 @@ class MainActivity : Activity() {
         root.addView(control("Journey · History & completed tasks", 0xFF423552.toInt()) {
             startActivity(Intent(this, HistoryActivity::class.java))
         }, LinearLayout.LayoutParams(-1, dp(54)).apply { topMargin = dp(9) })
-        root.addView(text("Prototype 0.4.9 · Active focus & gentle motion", 11f, 0xFF9286A5.toInt(), false).apply {
+        root.addView(text("Prototype 0.4.11 · Persian / English preview", 11f, 0xFF9286A5.toInt(), false).apply {
             setPadding(0, dp(18), 0, dp(8))
         })
 
@@ -241,15 +256,15 @@ class MainActivity : Activity() {
         val target = if (current.targetMs > 0) {
             val planned = current.targetMs / 1000
             " / %02d:%02d".format(planned / 60, planned % 60)
-        } else " · Open focus"
+        } else " · ${RingoLanguage.tr(this, "Open focus")}"
         val state = when {
             current.paused -> "Paused"
             current.goalReached -> "Goal reached"
             current.waitingForCheckin -> "Checking in"
             else -> "In focus"
         }
-        activeInfo?.text = "${current.task}\n$state · $elapsed$target"
-        activeControl?.text = if (current.paused) "▶ Resume" else "Ⅱ Pause"
+        activeInfo?.text = "${current.task}\n${RingoLanguage.tr(this, state)} · $elapsed$target"
+        activeControl?.text = RingoLanguage.tr(this, if (current.paused) "▶ Resume" else "Ⅱ Pause")
         activeProgress?.visibility = if (current.targetMs > 0) View.VISIBLE else View.GONE
         activeProgress?.progress = if (current.targetMs > 0) {
             (current.elapsedMs.coerceAtMost(current.targetMs) * 1000L / current.targetMs)
@@ -259,7 +274,7 @@ class MainActivity : Activity() {
 
     private fun showForm(task: String) {
         focusForm.visibility = View.VISIBLE
-        formTitle.text = if (task.isBlank()) "NEW FOCUS SESSION" else "FOCUS ON THIS TASK AGAIN"
+        formTitle.text = RingoLanguage.tr(this, if (task.isBlank()) "NEW FOCUS SESSION" else "FOCUS ON THIS TASK AGAIN")
         taskInput.setText(task)
         // The form is above the task cards. Without scrolling, tapping Continue looks broken.
         // Scroll to the form on both fresh and previously expanded Home states.
@@ -275,11 +290,11 @@ class MainActivity : Activity() {
 
     private fun startFocus() {
         if (FocusOverlayService.currentFocus() != null) {
-            Toast.makeText(this, "Finish the current focus before starting another.", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, RingoLanguage.tr(this, "Finish the current focus before starting another."), Toast.LENGTH_LONG).show()
             return
         }
         val task = taskInput.text.toString().trim()
-        if (task.isBlank()) { taskInput.error = "Enter one task"; return }
+        if (task.isBlank()) { taskInput.error = RingoLanguage.tr(this, "Enter one task"); return }
         getPreferences(MODE_PRIVATE).edit()
             .putString("last_task", task)
             .putInt("last_duration_selection", durationSpinner.selectedItemPosition)
@@ -287,7 +302,7 @@ class MainActivity : Activity() {
             .apply()
         if (!Settings.canDrawOverlays(this)) {
             requestedTask = task
-            Toast.makeText(this, "Allow display over other apps for Ringo Focus, then tap Start again", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, RingoLanguage.tr(this, "Allow display over other apps for Ringo Focus, then tap Start again"), Toast.LENGTH_LONG).show()
             startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
             return
         }
@@ -307,7 +322,8 @@ class MainActivity : Activity() {
 
     private fun text(s: String, size: Float, color: Int, bold: Boolean): TextView =
         TextView(this).apply {
-            text = s; textSize = size; setTextColor(color)
+            text = RingoLanguage.tr(this@MainActivity, s); textSize = size; setTextColor(color)
+            RingoLanguage.direction(this, this@MainActivity)
             if (bold) setTypeface(null, Typeface.BOLD)
         }
 
