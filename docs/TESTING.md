@@ -81,3 +81,13 @@ GitHub Actions debug APKs may be signed with **different debug keys** between ru
 - Test tapping Break, Resume and Finish; local session timings/history must remain correct.
 - Observe notifications and any call interruptions without assuming causality; no chime/vibration added.
 - This is compile-tested only until actual phone testing confirms behavior. The app text remains English; Persian localization is separately planned.
+
+## v0.4.4 companion experience: planned device verification
+- In Gentle or Supportive mode, when a check-in appears, choose **Not now · ask me later**: card returns to focus, next check-in is scheduled after a fresh focused-time interval; no penalty.
+- Choose **Yes** on a check-in and finish a session: Journey should show `1 on track`.
+- Choose **Drifted**, then **Return**: Journey should show `1 noticed · 1 returns`.
+- Choose **Drifted**, then **Take a break**: pause, resume, finish; no false return counted.
+- Confirm check-ins only count the user's explicit response, not inferred attention or monitored apps; no check-in should add a new notification or audio.
+- Confirm timer-end prompt has priority over pending check-ins and paused time does not advance focused-time check-in interval.
+- With Quiet mode and older saved sessions, extra check-in summary text should stay hidden.
+- Verify with overlay compact/expand and delayed responses; active focus session should be finished before uninstalling any test APK.
