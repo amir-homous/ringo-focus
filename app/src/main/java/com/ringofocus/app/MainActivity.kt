@@ -19,6 +19,8 @@ class MainActivity : Activity() {
     private lateinit var taskInput: EditText
     private lateinit var durationSpinner: Spinner
     private lateinit var focusForm: LinearLayout
+    private lateinit var formTitle: TextView
+    private lateinit var homeScroll: ScrollView
     private var requestedTask: String? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -42,6 +44,7 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             setPadding(0, 0, 0, 0)
         }
+        homeScroll = screen
         screen.addView(root)
         setContentView(screen)
         UiInsets.apply(screen, dp(22), dp(12), dp(22), dp(18))
@@ -62,7 +65,8 @@ class MainActivity : Activity() {
             setPadding(dp(15), dp(15), dp(15), dp(15))
             background = rounded(0xFF2C253C.toInt(), 18)
         }
-        focusForm.addView(text("WHAT WILL YOU FOCUS ON?", 12f, 0xFFC7B6E9.toInt(), true))
+        formTitle = text("NEW FOCUS SESSION", 12f, 0xFFC7B6E9.toInt(), true)
+        focusForm.addView(formTitle)
         taskInput = EditText(this).apply {
             setSingleLine(false)
             maxLines = 3
@@ -95,7 +99,10 @@ class MainActivity : Activity() {
             getPreferences(MODE_PRIVATE).getString("last_task", "").orEmpty()
         } else null
         focusForm.visibility = if (initialTask != null) View.VISIBLE else View.GONE
-        if (initialTask != null) taskInput.setText(initialTask)
+        if (initialTask != null) {
+            taskInput.setText(initialTask)
+            formTitle.text = if (initialTask.isBlank()) "NEW FOCUS SESSION" else "FOCUS ON THIS TASK AGAIN"
+        }
         requestedTask = null
 
         root.addView(text("CONTINUE WHERE YOU LEFT OFF", 12f, 0xFFB79AF8.toInt(), true).apply {
@@ -144,8 +151,18 @@ class MainActivity : Activity() {
 
     private fun showForm(task: String) {
         focusForm.visibility = View.VISIBLE
+        formTitle.text = if (task.isBlank()) "NEW FOCUS SESSION" else "FOCUS ON THIS TASK AGAIN"
         taskInput.setText(task)
-        if (task.isBlank()) taskInput.requestFocus()
+        // The form is above the task cards. Without scrolling, tapping Continue looks broken.
+        // Scroll to the form on both fresh and previously expanded Home states.
+        homeScroll.post {
+            val location = IntArray(2)
+            focusForm.getLocationOnScreen(location)
+            val scrollLocation = IntArray(2)
+            homeScroll.getLocationOnScreen(scrollLocation)
+            val delta = location[1] - scrollLocation[1]
+            homeScroll.smoothScrollBy(0, delta - dp(12))
+        }
     }
 
     private fun startFocus() {
