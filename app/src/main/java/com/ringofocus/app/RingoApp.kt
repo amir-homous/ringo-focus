@@ -2,7 +2,6 @@ package com.ringofocus.app
 
 import android.app.Activity
 import android.app.Application
-import android.content.Intent
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -33,11 +32,9 @@ class RingoApp : Application(), Application.ActivityLifecycleCallbacks {
     }
 
     private fun updateOverlay(inside: Boolean) {
-        if (FocusOverlayService.currentFocus() == null) return
-        startService(Intent(this, FocusOverlayService::class.java).apply {
-            action = FocusOverlayService.ACTION_APP_VISIBILITY
-            putExtra(FocusOverlayService.EXTRA_APP_VISIBLE, inside)
-        })
+        // The app and service share the same process. Avoid starting a service
+        // from the background just to update one already visible overlay.
+        FocusOverlayService.notifyAppVisibility(inside)
     }
 
     override fun onActivityResumed(activity: Activity) {
