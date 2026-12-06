@@ -4,15 +4,23 @@
 
 An experimental Android-first focus companion. A small, draggable Ringo card reminds you what you chose to do—inside apps or while working on an offline goal like reading, exercising, or studying.
 
-**Current version:** 0.2.0 prototype (build and phone validation pending). Earlier v0.1 was built and smoke-tested on two Android devices.
+**Current version:** 0.3.0 prototype (CI build and real-device validation pending). v0.2 was tested on a phone with active, paused and compact states.
 
-## What v0.2 adds
+## Current focus controls (v0.2+)
 - Open focus (no deadline) or optional 15, 25, 45, 60 minute target.
 - Expanded/compact floating reminder card.
 - Pause, resume and finish from the card or notification.
 - Active elapsed time excludes pauses and remains accurate when the card changes size.
 - When a chosen duration ends, Ringo *suggests* +10 minutes, Pause or Finish; it never ends the session without your choice.
 - Goal text remains on expanded card; compact mode shows the timer.
+
+## New in v0.3 (requires device verification)
+- Each explicit **Finish** saves the task, start/end timestamps, focus duration excluding pauses, pause duration, target minutes and optional result to **device-local history**.
+- A discreet notification lets you open the session summary rather than interrupting the current screen.
+- **History & progress** on the home screen shows previous sessions, lets users rate outcome (Done / Progress / Stopped), continue a task, delete a record or delete all history.
+- Updated floating card spacing and larger touch areas.
+
+**Important:** unfinished sessions interrupted by a process kill are not yet restored; persistence applies when Finish is explicitly chosen. No cloud backup.
 
 **Not yet implemented:** AI attention detection; audio/voice/haptic reminders; shared rooms and chat; sync between devices; real Ringo character artwork; release signing.
 
@@ -23,7 +31,7 @@ An experimental Android-first focus companion. A small, draggable Ringo card rem
 4. Extract ZIP and install `app-debug.apk` on your Android device.
 5. Give **Display over other apps** permission only to Ringo Focus. Tap Start again after returning from settings.
 
-**Important:** each CI run may use a different debug signing key. If installing v0.2 over v0.1 says 'App not installed', uninstall the older debug app first; this may clear app data. Do **not** disable Play Protect broadly.
+**Important:** each CI run may use a different debug signing key. If installing a new debug version over an older debug APK says 'App not installed', uninstall the older debug app first; this may clear app data. Do **not** disable Play Protect broadly.
 
 ## Build locally
 Android SDK 35, JDK 17, Gradle 8.9.
