@@ -209,6 +209,8 @@ class FocusOverlayService : Service() {
         updateNotification()
     }
 
+    private fun l(english: String): String = RingoLanguage.tr(this, english)
+
     private fun timeString(ms: Long): String {
         val total = ms / 1_000
         return "%02d:%02d".format(total / 60, total % 60)
@@ -235,11 +237,11 @@ class FocusOverlayService : Service() {
             backOnTrackUntilMs > elapsed -> "Ringo welcomes you back"
             else -> "Ringo is focusing with you"
         }
-        companionHint?.text = hint
+        companionHint?.text = l(hint)
         companionHint?.visibility = if (hint.isEmpty()) View.GONE else View.VISIBLE
         durationLabel?.text = if (targetMs == 0L) timeString(elapsed) else {
             if (elapsed < targetMs) "${timeString(elapsed)} / ${timeString(targetMs)}"
-            else "${timeString(elapsed)} · goal reached"
+            else "${timeString(elapsed)} · ${l("goal reached")}"
         }
         // Timed sessions receive quiet, visual-only progress feedback.
         // On extending a session, progress reflects the new target.
@@ -254,7 +256,7 @@ class FocusOverlayService : Service() {
             backOnTrackUntilMs > elapsed -> "●  BACK ON TRACK"
             else -> "●  IN FOCUS"
         }
-        statusLabel?.text = status
+        statusLabel?.text = l(status)
         statusLabel?.setTextColor(when {
             paused -> 0xFFFFC67B.toInt()
             showCheckin -> 0xFFCEB6FF.toInt()
@@ -285,7 +287,7 @@ class FocusOverlayService : Service() {
         val header = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL; orientation = LinearLayout.HORIZONTAL }
         val cat = text("🐱", 28f, Color.WHITE).apply {
             gravity = Gravity.CENTER
-            contentDescription = if (compact) "Expand focus card" else "Minimize focus card"
+            contentDescription = l(if (compact) "Expand focus card" else "Minimize focus card")
             setOnClickListener {
                 compact = !compact
                 // Do not lose timer-end choices or check-ins when minimizing the card.
@@ -323,7 +325,7 @@ class FocusOverlayService : Service() {
             header.addView(info, LinearLayout.LayoutParams(0, -2, 1f).apply { rightMargin = dp(10) })
             header.addView(text("×", 24f, 0xFFC8BDD7.toInt()).apply {
                 gravity = Gravity.CENTER
-                contentDescription = "Finish focus"
+                contentDescription = l("Finish focus")
                 setOnClickListener { finishSession() }
             }, LinearLayout.LayoutParams(dp(48), dp(48)))
             box.addView(header)
@@ -338,7 +340,7 @@ class FocusOverlayService : Service() {
                     max = 1000
                     progressTintList = ColorStateList.valueOf(0xFFAD92F5.toInt())
                     progressBackgroundTintList = ColorStateList.valueOf(0xFF4A3E5A.toInt())
-                    contentDescription = "Time focused toward this session's goal"
+                    contentDescription = l("Time focused toward this session's goal")
                 }
                 box.addView(focusProgress, LinearLayout.LayoutParams(-1, dp(4)).apply {
                     leftMargin = dp(54); rightMargin = dp(48); topMargin = dp(7)
@@ -347,42 +349,42 @@ class FocusOverlayService : Service() {
             }
 
             if (showChoice) {
-                box.addView(text("Time's up! Want to keep going?", 13f, Color.WHITE).apply {
+                box.addView(text(l("Time's up! Want to keep going?"), 13f, Color.WHITE).apply {
                     setPadding(dp(6), dp(8), 0, dp(7))
                 })
                 val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-                row.addView(chip("+10 min") { extendTenMinutes() }, LinearLayout.LayoutParams(0, dp(48), 1f))
-                row.addView(chip("Pause") { pauseSession() }, LinearLayout.LayoutParams(0, dp(48), 1f).apply { leftMargin = dp(8) })
-                row.addView(chip("Finish") { finishSession() }, LinearLayout.LayoutParams(0, dp(48), 1f).apply { leftMargin = dp(8) })
+                row.addView(chip(l("+10 min")) { extendTenMinutes() }, LinearLayout.LayoutParams(0, dp(48), 1f))
+                row.addView(chip(l("Pause")) { pauseSession() }, LinearLayout.LayoutParams(0, dp(48), 1f).apply { leftMargin = dp(8) })
+                row.addView(chip(l("Finish")) { finishSession() }, LinearLayout.LayoutParams(0, dp(48), 1f).apply { leftMargin = dp(8) })
                 box.addView(row, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(12) })
             } else if (showCheckin && !paused) {
                 box.addView(text(
-                    if (checkinReturnMode) "That's okay. Want to return to this focus?"
-                    else "Still with this focus?", 13f, Color.WHITE
+                    l(if (checkinReturnMode) "That's okay. Want to return to this focus?"
+                    else "Still with this focus?"), 13f, Color.WHITE
                 ).apply { setPadding(dp(6), dp(8), 0, dp(7)) })
                 val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
                 if (checkinReturnMode) {
-                    row.addView(chip("↪ Return") { answerCheckin(true) },
+                    row.addView(chip(l("↪ Return")) { answerCheckin(true) },
                         LinearLayout.LayoutParams(0, dp(48), 1f))
-                    row.addView(chip("Take a break") { pauseSession() },
+                    row.addView(chip(l("Take a break")) { pauseSession() },
                         LinearLayout.LayoutParams(0, dp(48), 1f).apply { leftMargin = dp(8) })
                 } else {
-                    row.addView(chip("✓ Yes") { answerCheckin(true) },
+                    row.addView(chip(l("✓ Yes")) { answerCheckin(true) },
                         LinearLayout.LayoutParams(0, dp(48), 1f))
-                    row.addView(chip("Drifted") { answerCheckin(false) },
+                    row.addView(chip(l("Drifted")) { answerCheckin(false) },
                         LinearLayout.LayoutParams(0, dp(48), 1f).apply { leftMargin = dp(8) })
-                    row.addView(chip("Break") { pauseSession() },
+                    row.addView(chip(l("Break")) { pauseSession() },
                         LinearLayout.LayoutParams(0, dp(48), 1f).apply { leftMargin = dp(8) })
                 }
                 box.addView(row, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(12) })
-                box.addView(chip("Not now · ask me later") { snoozeCheckin() },
+                box.addView(chip(l("Not now · ask me later")) { snoozeCheckin() },
                     LinearLayout.LayoutParams(-1, dp(40)).apply { topMargin = dp(8) })
             } else {
                 val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-                row.addView(chip(if (paused) "▶ Resume" else "Ⅱ Pause") {
+                row.addView(chip(l(if (paused) "▶ Resume" else "Ⅱ Pause")) {
                     if (paused) resumeSession() else pauseSession()
                 }, LinearLayout.LayoutParams(0, dp(48), 1f))
-                row.addView(chip("✓ Finish") { finishSession() }, LinearLayout.LayoutParams(0, dp(48), 1f).apply { leftMargin = dp(10) })
+                row.addView(chip(l("✓ Finish")) { finishSession() }, LinearLayout.LayoutParams(0, dp(48), 1f).apply { leftMargin = dp(10) })
                 box.addView(row, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(14) })
             }
         }
@@ -450,8 +452,8 @@ class FocusOverlayService : Service() {
         val pending = PendingIntent.getActivity(this, 7, open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val notification = Notification.Builder(this, "focus_summary")
             .setSmallIcon(android.R.drawable.ic_menu_myplaces)
-            .setContentTitle("Focus session saved")
-            .setContentText("Tap for your summary: " + task)
+            .setContentTitle(l("Focus session saved"))
+            .setContentText(if (RingoLanguage.isPersian(this)) "برای خلاصه جلسه بزن: $task" else "Tap for your summary: $task")
             .setAutoCancel(true)
             .setContentIntent(pending)
             .build()
@@ -474,11 +476,11 @@ class FocusOverlayService : Service() {
         val launch = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         return Notification.Builder(this, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_menu_myplaces)
-            .setContentTitle(if (paused) "Ringo Focus · Paused" else "Ringo Focus · Active")
+            .setContentTitle(l(if (paused) "Ringo Focus · Paused" else "Ringo Focus · Active"))
             .setContentText(task)
             .setContentIntent(launch)
-            .addAction(Notification.Action.Builder(null, if (paused) "Resume" else "Pause", pendingAction(if (paused) ACTION_RESUME else ACTION_PAUSE, 1)).build())
-            .addAction(Notification.Action.Builder(null, "Finish", pendingAction(ACTION_STOP, 2)).build())
+            .addAction(Notification.Action.Builder(null, l(if (paused) "Resume" else "Pause"), pendingAction(if (paused) ACTION_RESUME else ACTION_PAUSE, 1)).build())
+            .addAction(Notification.Action.Builder(null, l("Finish"), pendingAction(ACTION_STOP, 2)).build())
             .setOngoing(true)
             .build()
     }
