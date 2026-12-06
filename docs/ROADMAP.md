@@ -62,3 +62,10 @@ Projects are optional future containers. The core MVP has Tasks and Focus Sessio
 - v0.4.3 adds **opt-in** Quiet (off by default), Gentle (10 focused minutes), and Supportive (5 focused minutes) check-ins on the overlay; "Drifted" opens a nonjudgmental return-or-break choice; no monitoring of foreground apps.
 - Next: actual device trials for check-in timing, distraction recovery, timer-end priority, Persian RTL and future companion visuals. Ringo Companion + Cozy Universe remains the selected narrative. Shared cooperative focus rooms remain an idea, not current scope (#9).
 - Signing key setup with Ubuntu computer is scheduled as a user reminder; do not block Android alpha experimentation on it.
+
+## Early completion principle (2026-12-06 device feedback)
+- User planned 15 minutes for "Komak be mohsen" but actually finished the real task in 11m 07s, selected Finish and marked the task complete. This is a **successful** task outcome; do not score it as a failure because timer remained.
+- Session `Finish` means stop timing and save actual focus time. Task status is a separate voluntary decision. Do not silently auto-complete a task solely on timer expiry or session Finish.
+- v0.4.8 introduces a focused post-session summary (opened from the saved-session notification) with `Task finished` versus `Keep task open`, and an explicit early-success message.
+- Underlying grouping still uses normalized task title and will eventually need stable task IDs; don't build a broad project/subtask hierarchy now.
+- Device test confirmed manual JSON backup restore after an uninstall/reinstall, but debug-signature conflicts continue; defer release-security work until the planned computer session without losing tracking of those blockers.
