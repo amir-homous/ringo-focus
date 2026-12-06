@@ -36,6 +36,8 @@ class FocusOverlayService : Service() {
     private var params: WindowManager.LayoutParams? = null
     private var durationLabel: TextView? = null
     private var statusLabel: TextView? = null
+    private var companionFace: TextView? = null
+    private var companionHint: TextView? = null
     private var focusProgress: ProgressBar? = null
     private var backOnTrackUntilMs = 0L
     private var task = ""
@@ -187,8 +189,29 @@ class FocusOverlayService : Service() {
         return "%02d:%02d".format(total / 60, total % 60)
     }
 
+    /** Temporary emoji expressions until approved Ringo mascot artwork is available. */
+    private fun companionExpression(elapsed: Long): Pair<String, String> = when {
+        paused -> "😴" to "Ringo is resting with you."
+        targetPrompted -> "😸" to "You reached your goal."
+        showCheckin && checkinReturnMode -> "🐱" to "We can return whenever you're ready."
+        showCheckin -> "🐱" to "A gentle moment to check in."
+        backOnTrackUntilMs > elapsed -> "😺" to "Nice return. One thing at a time."
+        else -> "🐱" to ""
+    }
+
     private fun updateLabels() {
         val elapsed = elapsedMs()
+        val (face, hint) = companionExpression(elapsed)
+        companionFace?.text = face
+        companionFace?.contentDescription = when {
+            paused -> "Ringo is resting"
+            targetPrompted -> "Ringo celebrates your goal"
+            showCheckin -> "Ringo checks in gently"
+            backOnTrackUntilMs > elapsed -> "Ringo welcomes you back"
+            else -> "Ringo is focusing with you"
+        }
+        companionHint?.text = hint
+        companionHint?.visibility = if (hint.isEmpty()) View.GONE else View.VISIBLE
         durationLabel?.text = if (targetMs == 0L) timeString(elapsed) else {
             if (elapsed < targetMs) "${timeString(elapsed)} / ${timeString(targetMs)}"
             else "${timeString(elapsed)} · goal reached"
@@ -244,6 +267,7 @@ class FocusOverlayService : Service() {
                 renderOverlay()
             }
         }
+        companionFace = cat
         header.addView(cat, LinearLayout.LayoutParams(dp(54), dp(49)))
         if (compact) {
             durationLabel = text("", 12f, 0xFFE0D4F4.toInt()).apply { gravity = Gravity.CENTER_VERTICAL }
@@ -263,6 +287,11 @@ class FocusOverlayService : Service() {
                 setOnClickListener { finishSession() }
             }, LinearLayout.LayoutParams(dp(48), dp(48)))
             box.addView(header)
+            companionHint = text("", 11f, 0xFFD8C9EC.toInt()).apply {
+                setPadding(dp(6), dp(3), dp(6), dp(1))
+                visibility = View.GONE
+            }
+            box.addView(companionHint)
             if (targetMs > 0L) {
                 focusProgress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
                     isIndeterminate = false
@@ -357,7 +386,8 @@ class FocusOverlayService : Service() {
 
     private fun removeOverlay() {
         overlay?.let { runCatching { window.removeView(it) } }
-        overlay = null; durationLabel = null; statusLabel = null; focusProgress = null
+        overlay = null; durationLabel = null; statusLabel = null
+        focusProgress = null; companionFace = null; companionHint = null
     }
 
     private fun finishSession() {
