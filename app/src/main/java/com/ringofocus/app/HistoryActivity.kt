@@ -52,6 +52,57 @@ class HistoryActivity : Activity() {
             14f, 0xFFD4C8E6.toInt(), false
         ))
 
+        val fresh = entries.firstOrNull { it.optString("id") == highlightedId }
+        if (fresh != null) {
+            val currentKey = TaskCatalog.key(fresh.optString("task"))
+            val finishedTask = TaskCatalog.isCompleted(this, currentKey)
+            val actual = fresh.optLong("focusedMs", 0L)
+            val planned = fresh.optInt("targetMinutes", 0)
+            val early = planned > 0 && actual < planned * 60_000L
+            val summary = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(15), dp(15), dp(15), dp(15))
+                background = rounded(0xFF2C253C.toInt(), 16)
+            }
+            summary.addView(label("✓ SESSION SAVED", 12f, 0xFF9DE1B3.toInt(), true))
+            summary.addView(label(fresh.optString("task"), 17f, Color.WHITE, true).apply {
+                setPadding(0, dp(7), 0, dp(7))
+            })
+            summary.addView(label(
+                TaskCatalog.duration(actual) + " focused" +
+                    if (planned > 0) " · $planned-minute plan" else " · Open focus",
+                13f, 0xFFE0D2EE.toInt(), false
+            ))
+            summary.addView(label(
+                if (early) "Finished before the timer? Completing the task early counts."
+                else "Your focus time is saved. How did the task go?",
+                13f, 0xFFB7DCC8.toInt(), false
+            ).apply { setPadding(0, dp(9), 0, dp(12)) })
+            val summaryActions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            summaryActions.addView(action(
+                if (finishedTask) "✓ Task complete" else "✓ Task finished",
+                if (finishedTask) 0xFF478567.toInt() else 0xFF6550A0.toInt()
+            ) {
+                TaskCatalog.setCompleted(this, currentKey, true)
+                SessionStore.setResult(this, highlightedId, "completed")
+                render()
+            }, LinearLayout.LayoutParams(0, dp(52), 1f))
+            summaryActions.addView(action(
+                if (finishedTask) "↺ Reopen task" else "↗ Keep task open",
+                0xFF514268.toInt()
+            ) {
+                TaskCatalog.setCompleted(this, currentKey, false)
+                if (fresh.optString("result") == "unrated") {
+                    SessionStore.setResult(this, highlightedId, "progress")
+                }
+                render()
+            }, LinearLayout.LayoutParams(0, dp(52), 1f).apply { leftMargin = dp(8) })
+            summary.addView(summaryActions)
+            root.addView(summary, LinearLayout.LayoutParams(-1, -2).apply {
+                topMargin = dp(18); bottomMargin = dp(7)
+            })
+        }
+
         root.addView(action("← Home & New Focus", 0xFF8055E9.toInt()) {
             startActivity(Intent(this, MainActivity::class.java))
             finish()
