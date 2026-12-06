@@ -35,6 +35,8 @@ class FocusOverlayService : Service() {
     private var durationLabel: TextView? = null
     private var statusLabel: TextView? = null
     private var task = ""
+    private var startedAtWall = 0L
+    private var hasActiveSession = false
     private var targetMs = 0L
     private var usedMs = 0L
     private var activeFrom = 0L
@@ -66,13 +68,15 @@ class FocusOverlayService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
-            ACTION_STOP -> { stopSelf(); return START_NOT_STICKY }
+            ACTION_STOP -> { finishSession(); return START_NOT_STICKY }
             ACTION_PAUSE -> { pauseSession(); return START_NOT_STICKY }
             ACTION_RESUME -> { resumeSession(); return START_NOT_STICKY }
             ACTION_START -> {
                 val newTask = intent?.getStringExtra(EXTRA_TASK)?.trim().orEmpty()
                 if (newTask.isEmpty()) { stopSelf(); return START_NOT_STICKY }
                 task = newTask
+                startedAtWall = System.currentTimeMillis()
+                hasActiveSession = true
                 targetMs = (intent?.getIntExtra(EXTRA_MINUTES, 0) ?: 0).coerceAtLeast(0) * 60_000L
                 usedMs = 0L
                 activeFrom = SystemClock.elapsedRealtime()
@@ -131,6 +135,7 @@ class FocusOverlayService : Service() {
             if (elapsed < targetMs) "${timeString(elapsed)} / ${timeString(targetMs)}"
             else "${timeString(elapsed)} · goal reached"
         }
+        statusLabel?.setTextColor(if (paused) 0xFFFFC67B.toInt() else 0xFF98E9B8.toInt())
         statusLabel?.text = when {
             paused -> "●  PAUSED"
             targetPrompted -> "●  GOAL REACHED"
@@ -154,7 +159,7 @@ class FocusOverlayService : Service() {
         }
         val box = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(13), dp(10), dp(13), dp(10))
+            setPadding(dp(14), dp(14), dp(14), dp(14))
             background = rounded(0xF0272138.toInt(), 22)
             elevation = dp(10).toFloat()
         }
@@ -180,12 +185,12 @@ class FocusOverlayService : Service() {
             info.addView(text(task, 14f, Color.WHITE).apply { setTypeface(null, Typeface.BOLD); maxLines = 2 })
             durationLabel = text("", 12f, 0xFFCFC5DD.toInt())
             info.addView(durationLabel)
-            header.addView(info, LinearLayout.LayoutParams(0, -2, 1f))
+            header.addView(info, LinearLayout.LayoutParams(0, -2, 1f).apply { rightMargin = dp(10) })
             header.addView(text("×", 24f, 0xFFC8BDD7.toInt()).apply {
                 gravity = Gravity.CENTER
                 contentDescription = "Finish focus"
-                setOnClickListener { stopSelf() }
-            }, LinearLayout.LayoutParams(dp(34), dp(48)))
+                setOnClickListener { finishSession() }
+            }, LinearLayout.LayoutParams(dp(48), dp(48)))
             box.addView(header)
 
             if (showChoice) {
@@ -195,14 +200,14 @@ class FocusOverlayService : Service() {
                 val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
                 row.addView(chip("+10 min") { extendTenMinutes() }, LinearLayout.LayoutParams(0, dp(43), 1f))
                 row.addView(chip("Pause") { pauseSession() }, LinearLayout.LayoutParams(0, dp(43), 1f))
-                row.addView(chip("Finish") { stopSelf() }, LinearLayout.LayoutParams(0, dp(43), 1f))
+                row.addView(chip("Finish") { finishSession() }, LinearLayout.LayoutParams(0, dp(43), 1f))
                 box.addView(row)
             } else {
                 val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
                 row.addView(chip(if (paused) "▶ Resume" else "Ⅱ Pause") {
                     if (paused) resumeSession() else pauseSession()
                 }, LinearLayout.LayoutParams(0, dp(42), 1f))
-                row.addView(chip("✓ Finish") { stopSelf() }, LinearLayout.LayoutParams(0, dp(42), 1f))
+                row.addView(chip("✓ Finish") { finishSession() }, LinearLayout.LayoutParams(0, dp(42), 1f))
                 box.addView(row)
             }
         }
