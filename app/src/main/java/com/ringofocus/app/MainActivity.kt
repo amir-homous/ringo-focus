@@ -18,6 +18,7 @@ import android.widget.*
 class MainActivity : Activity() {
     private lateinit var taskInput: EditText
     private lateinit var durationSpinner: Spinner
+    private lateinit var checkinSpinner: Spinner
     private lateinit var focusForm: LinearLayout
     private lateinit var formTitle: TextView
     private lateinit var homeScroll: ScrollView
@@ -91,6 +92,23 @@ class MainActivity : Activity() {
             setPadding(dp(12), dp(7), dp(8), dp(7))
         }
         focusForm.addView(durationSpinner, LinearLayout.LayoutParams(-1, dp(54)))
+        focusForm.addView(text("RINGO CHECK-INS", 12f, 0xFFC7B6E9.toInt(), true).apply {
+            setPadding(0, dp(14), 0, dp(7))
+        })
+        val checkins = arrayOf(
+            "Quiet · no check-ins",
+            "Gentle · every 10 focused minutes",
+            "Supportive · every 5 focused minutes"
+        )
+        checkinSpinner = Spinner(this).apply {
+            adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, checkins)
+            setSelection(getPreferences(MODE_PRIVATE).getInt("last_checkin_selection", 0).coerceIn(0, 2))
+            background = rounded(0xFF423651.toInt(), 12)
+            setPadding(dp(12), dp(7), dp(8), dp(7))
+        }
+        focusForm.addView(checkinSpinner, LinearLayout.LayoutParams(-1, dp(54)))
+        focusForm.addView(text("Optional, on-screen only. Ringo gently asks if you're still with your focus.", 12f,
+            0xFFB8ADCA.toInt(), false).apply { setPadding(0, dp(7), 0, 0) })
         focusForm.addView(control("▶  Start Focus", 0xFF8055E9.toInt()) { startFocus() },
             LinearLayout.LayoutParams(-1, dp(54)).apply { topMargin = dp(16) })
         root.addView(focusForm, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(20) })
@@ -139,7 +157,7 @@ class MainActivity : Activity() {
         root.addView(control("Journey · History & completed tasks", 0xFF423552.toInt()) {
             startActivity(Intent(this, HistoryActivity::class.java))
         }, LinearLayout.LayoutParams(-1, dp(54)).apply { topMargin = dp(9) })
-        root.addView(text("Prototype 0.4 · Local-only focus history", 11f, 0xFF9286A5.toInt(), false).apply {
+        root.addView(text("Prototype 0.4.3 · Optional gentle check-ins", 11f, 0xFF9286A5.toInt(), false).apply {
             setPadding(0, dp(18), 0, dp(8))
         })
 
@@ -171,6 +189,7 @@ class MainActivity : Activity() {
         getPreferences(MODE_PRIVATE).edit()
             .putString("last_task", task)
             .putInt("last_duration_selection", durationSpinner.selectedItemPosition)
+            .putInt("last_checkin_selection", checkinSpinner.selectedItemPosition)
             .apply()
         if (!Settings.canDrawOverlays(this)) {
             requestedTask = task
@@ -183,6 +202,7 @@ class MainActivity : Activity() {
             action = FocusOverlayService.ACTION_START
             putExtra(FocusOverlayService.EXTRA_TASK, task)
             putExtra(FocusOverlayService.EXTRA_MINUTES, minutes)
+            putExtra(FocusOverlayService.EXTRA_CHECKIN_MINUTES, intArrayOf(0, 10, 5)[checkinSpinner.selectedItemPosition.coerceIn(0, 2)])
         }
         try { startForegroundService(start) } catch (e: Exception) {
             Toast.makeText(this, "Cannot start: ${e.message}", Toast.LENGTH_LONG).show()
