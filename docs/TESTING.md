@@ -51,3 +51,10 @@ GitHub Actions debug APKs may be signed with **different debug keys** between ru
 - **Task model confusion:** ambiguous Completed vs session Done, title-based grouping and distinction between project/task/session. See Issue #6.
 - Top/bottom safe-area layout appears improved, but many form factors require QA.
 - No evidence that focus notifications caused a voice call to disconnect; controlled investigation is pending.
+
+## v0.4.1 Continue interaction QA (not yet verified on a device)
+- Source diagnosis: `showForm(task.title)` opens the form **above** the tapped task card and does not scroll to it, making Continue appear inert. Root cause is plausible based on source and screenshots; not yet confirmed on device.
+- 0.4.1 now scrolls Home to the visible focus form when Continue or New Focus is pressed, even if the form was already expanded.
+- The form heading distinguishes `FOCUS ON THIS TASK AGAIN` from `NEW FOCUS SESSION`.
+- Regression: from bottom card with form collapsed, from expanded blank New Focus form, with typed draft, with keyboard visible, and in landscape/long Persian text.
+- **No session persistence migration or stable APK signing in this patch**. Don't uninstall a copy with valued local history solely for this test.
