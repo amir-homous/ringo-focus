@@ -15,124 +15,278 @@ import android.os.Looper
 import android.os.SystemClock
 import android.view.*
 import android.widget.*
-import kotlin.math.abs
+import kotlin.math.max
 
 class FocusOverlayService : Service() {
-    companion object { const val EXTRA_TASK = "task"; const val CHANNEL_ID = "focus"; const val NOTIFICATION_ID = 21 }
+    companion object {
+        const val ACTION_START = "com.ringofocus.app.START"
+        const val ACTION_STOP = "com.ringofocus.app.STOP"
+        const val ACTION_PAUSE = "com.ringofocus.app.PAUSE"
+        const val ACTION_RESUME = "com.ringofocus.app.RESUME"
+        const val EXTRA_TASK = "task"
+        const val EXTRA_MINUTES = "minutes"
+        private const val CHANNEL_ID = "focus_active"
+        private const val NOTIFICATION_ID = 21
+    }
+
     private lateinit var window: WindowManager
     private var overlay: LinearLayout? = null
     private var params: WindowManager.LayoutParams? = null
-    private var task = ""
-    private var startAt = 0L
-    private var compact = false
-    private val handler = Handler(Looper.getMainLooper())
     private var durationLabel: TextView? = null
+    private var statusLabel: TextView? = null
+    private var task = ""
+    private var targetMs = 0L
+    private var usedMs = 0L
+    private var activeFrom = 0L
+    private var paused = false
+    private var compact = false
+    private var targetPrompted = false
+    private var showChoice = false
+    private val handler = Handler(Looper.getMainLooper())
     private val ticker = object : Runnable {
         override fun run() {
-            val elapsed = (SystemClock.elapsedRealtime() - startAt) / 60_000
-            durationLabel?.text = "${elapsed} min"
-            handler.postDelayed(this, 15_000)
+            if (!paused && !targetPrompted && targetMs > 0L && elapsedMs() >= targetMs) {
+                targetPrompted = true
+                showChoice = true
+                compact = false
+                renderOverlay()
+                updateNotification()
+            }
+            updateLabels()
+            handler.postDelayed(this, 1_000L)
         }
     }
-    override fun onCreate() { super.onCreate(); window = getSystemService(Context.WINDOW_SERVICE) as WindowManager }
+
+    override fun onCreate() {
+        super.onCreate()
+        window = getSystemService(Context.WINDOW_SERVICE) as WindowManager
+        createChannel()
+    }
     override fun onBind(intent: Intent?): IBinder? = null
+
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        val newTask = intent?.getStringExtra(EXTRA_TASK)?.takeIf { it.isNotBlank() }
-        if (newTask != null) {
-            task = newTask; startAt = SystemClock.elapsedRealtime()
-            if (overlay != null) removeOverlay()
-            try { showOverlay() } catch (e: Exception) { stopSelf(); return START_NOT_STICKY }
+        when (intent?.action) {
+            ACTION_STOP -> { stopSelf(); return START_NOT_STICKY }
+            ACTION_PAUSE -> { pauseSession(); return START_NOT_STICKY }
+            ACTION_RESUME -> { resumeSession(); return START_NOT_STICKY }
+            ACTION_START -> {
+                val newTask = intent.getStringExtra(EXTRA_TASK)?.trim().orEmpty()
+                if (newTask.isEmpty()) { stopSelf(); return START_NOT_STICKY }
+                task = newTask
+                targetMs = intent.getIntExtra(EXTRA_MINUTES, 0).coerceAtLeast(0) * 60_000L
+                usedMs = 0L
+                activeFrom = SystemClock.elapsedRealtime()
+                paused = false
+                targetPrompted = false
+                showChoice = false
+                compact = false
+                beginForeground()
+                renderOverlay()
+                handler.removeCallbacks(ticker)
+                handler.post(ticker)
+            }
         }
-        createNotificationChannel()
-        val stopIntent = Intent(this, FocusOverlayService::class.java).apply { action = "STOP" }
-        if (intent?.action == "STOP") { stopSelf(); return START_NOT_STICKY }
-        val launch = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-        val stop = PendingIntent.getService(this, 1, stopIntent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-        val notification = Notification.Builder(this, CHANNEL_ID)
-            .setSmallIcon(android.R.drawable.ic_menu_myplaces)
-            .setContentTitle("Ringo Focus • Active")
-            .setContentText(task)
-            .setContentIntent(launch)
-            .addAction(Notification.Action.Builder(null, "End focus", stop).build())
-            .setOngoing(true).build()
-        try {
-            if (Build.VERSION.SDK_INT >= 34) startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
-            else startForeground(NOTIFICATION_ID, notification)
-        } catch (e: Exception) { stopSelf(); return START_NOT_STICKY }
-        handler.removeCallbacks(ticker); handler.post(ticker)
         return START_NOT_STICKY
     }
-    private fun showOverlay() {
-        compact = false
+
+    private fun elapsedMs(): Long {
+        return usedMs + if (paused) 0L else max(0L, SystemClock.elapsedRealtime() - activeFrom)
+    }
+
+    private fun pauseSession() {
+        if (paused) return
+        usedMs = elapsedMs()
+        paused = true
+        showChoice = false
+        renderOverlay()
+        updateNotification()
+    }
+
+    private fun resumeSession() {
+        if (!paused) return
+        paused = false
+        activeFrom = SystemClock.elapsedRealtime()
+        showChoice = false
+        renderOverlay()
+        updateNotification()
+    }
+
+    private fun extendTenMinutes() {
+        targetMs = max(targetMs, elapsedMs()) + 10 * 60_000L
+        targetPrompted = false
+        showChoice = false
+        if (paused) { paused = false; activeFrom = SystemClock.elapsedRealtime() }
+        renderOverlay()
+        updateNotification()
+    }
+
+    private fun timeString(ms: Long): String {
+        val total = ms / 1_000
+        return "%02d:%02d".format(total / 60, total % 60)
+    }
+
+    private fun updateLabels() {
+        val elapsed = elapsedMs()
+        durationLabel?.text = if (targetMs == 0L) timeString(elapsed) else {
+            if (elapsed < targetMs) "${timeString(elapsed)} / ${timeString(targetMs)}"
+            else "${timeString(elapsed)} · goal reached"
+        }
+        statusLabel?.text = when {
+            paused -> "●  PAUSED"
+            targetPrompted -> "●  GOAL REACHED"
+            else -> "●  IN FOCUS"
+        }
+    }
+
+    private fun renderOverlay() {
+        val oldParams = params
+        removeOverlay()
+        val p = WindowManager.LayoutParams(
+            if (compact) dp(148) else dp(310),
+            WindowManager.LayoutParams.WRAP_CONTENT,
+            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+            PixelFormat.TRANSLUCENT
+        ).apply {
+            gravity = Gravity.TOP or Gravity.START
+            x = oldParams?.x ?: dp(20)
+            y = oldParams?.y ?: dp(130)
+        }
         val box = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(14), dp(12), dp(14), dp(12))
-            background = rounded(0xEE272138.toInt(), 24, 0xFF695285.toInt())
+            setPadding(dp(13), dp(10), dp(13), dp(10))
+            background = rounded(0xF0272138.toInt(), 22)
             elevation = dp(10).toFloat()
         }
-        val titleRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        val cat = TextView(this).apply {
-            text = "🐱"; textSize = 30f; gravity = Gravity.CENTER; setOnClickListener { toggleCompact() }
+        val header = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL; orientation = LinearLayout.HORIZONTAL }
+        val cat = text("🐱", 28f, Color.WHITE).apply {
+            gravity = Gravity.CENTER
+            contentDescription = if (compact) "Expand focus card" else "Minimize focus card"
+            setOnClickListener {
+                compact = !compact
+                showChoice = false
+                renderOverlay()
+            }
         }
-        titleRow.addView(cat, LinearLayout.LayoutParams(dp(54), dp(54)))
-        val texts = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        texts.addView(text("●  IN FOCUS", 10f, 0xFF98E9B8.toInt()).apply { setTypeface(null,Typeface.BOLD) })
-        texts.addView(text(task, 15f, Color.WHITE).apply { maxLines=2; setTypeface(null, Typeface.BOLD) })
-        durationLabel = text("0 min", 12f, 0xFFC8BDD7.toInt())
-        texts.addView(durationLabel)
-        titleRow.addView(texts, LinearLayout.LayoutParams(0, -2, 1f))
-        val end = TextView(this).apply {
-            text = "✕"; textSize = 22f; gravity = Gravity.CENTER; setTextColor(0xFFC8BDD7.toInt()); contentDescription="End focus"; setOnClickListener { stopSelf() }
+        header.addView(cat, LinearLayout.LayoutParams(dp(54), dp(49)))
+        if (compact) {
+            durationLabel = text("", 12f, 0xFFE0D4F4.toInt()).apply { gravity = Gravity.CENTER_VERTICAL }
+            header.addView(durationLabel)
+            box.addView(header)
+        } else {
+            val info = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+            statusLabel = text("", 10f, 0xFF98E9B8.toInt()).apply { setTypeface(null, Typeface.BOLD) }
+            info.addView(statusLabel)
+            info.addView(text(task, 14f, Color.WHITE).apply { setTypeface(null, Typeface.BOLD); maxLines = 2 })
+            durationLabel = text("", 12f, 0xFFCFC5DD.toInt())
+            info.addView(durationLabel)
+            header.addView(info, LinearLayout.LayoutParams(0, -2, 1f))
+            header.addView(text("×", 24f, 0xFFC8BDD7.toInt()).apply {
+                gravity = Gravity.CENTER
+                contentDescription = "Finish focus"
+                setOnClickListener { stopSelf() }
+            }, LinearLayout.LayoutParams(dp(34), dp(48)))
+            box.addView(header)
+
+            if (showChoice) {
+                box.addView(text("Time's up! Want to keep going?", 13f, Color.WHITE).apply {
+                    setPadding(dp(6), dp(8), 0, dp(7))
+                })
+                val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+                row.addView(chip("+10 min") { extendTenMinutes() }, LinearLayout.LayoutParams(0, dp(43), 1f))
+                row.addView(chip("Pause") { pauseSession() }, LinearLayout.LayoutParams(0, dp(43), 1f))
+                row.addView(chip("Finish") { stopSelf() }, LinearLayout.LayoutParams(0, dp(43), 1f))
+                box.addView(row)
+            } else {
+                val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+                row.addView(chip(if (paused) "▶ Resume" else "Ⅱ Pause") {
+                    if (paused) resumeSession() else pauseSession()
+                }, LinearLayout.LayoutParams(0, dp(42), 1f))
+                row.addView(chip("✓ Finish") { stopSelf() }, LinearLayout.LayoutParams(0, dp(42), 1f))
+                box.addView(row)
+            }
         }
-        titleRow.addView(end, LinearLayout.LayoutParams(dp(36), dp(50)))
-        box.addView(titleRow)
-        box.addView(text("Drag to move  •  Tap cat to minimize", 10f, 0xFF988AA8.toInt()).apply { gravity=Gravity.CENTER; setPadding(0,dp(5),0,0) })
-        val p = WindowManager.LayoutParams(dp(310), -2, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
-            PixelFormat.TRANSLUCENT).apply { gravity = Gravity.TOP or Gravity.START; x = dp(20); y = dp(130) }
+        // Drag on the card's empty/background area; buttons handle their own taps.
         box.setOnTouchListener(dragListener(p))
         window.addView(box, p)
-        overlay = box; params = p
+        overlay = box
+        params = p
+        updateLabels()
     }
-    private fun toggleCompact() {
-        val old = overlay ?: return
-        val p = params ?: return
-        window.removeView(old)
-        compact = !compact
-        val box = LinearLayout(this).apply { gravity=Gravity.CENTER_VERTICAL; orientation=LinearLayout.HORIZONTAL; background=rounded(0xEE272138.toInt(),30,0xFF695285.toInt()); elevation=dp(10).toFloat() }
-        val cat = text("🐱", 26f, Color.WHITE).apply { gravity=Gravity.CENTER; setOnClickListener { toggleCompact() } }
-        box.addView(cat,LinearLayout.LayoutParams(dp(54),dp(54)))
-        if (!compact) {
-            overlay=null; showOverlay(); return
-        }
-        durationLabel = text("0 min", 12f, 0xFFC8BDD7.toInt()).apply { gravity=Gravity.CENTER_VERTICAL; setPadding(0,0,dp(15),0) }
-        box.addView(durationLabel)
-        p.width = dp(120); p.height = dp(54)
-        box.setOnTouchListener(dragListener(p))
-        window.addView(box,p); overlay=box
-    }
+
     private fun dragListener(p: WindowManager.LayoutParams): View.OnTouchListener {
-        var downX=0f; var downY=0f; var baseX=0; var baseY=0
+        var downX = 0f
+        var downY = 0f
+        var baseX = 0
+        var baseY = 0
         return View.OnTouchListener { _, event ->
-            when(event.actionMasked) {
-                MotionEvent.ACTION_DOWN -> { downX=event.rawX; downY=event.rawY; baseX=p.x; baseY=p.y; true }
-                MotionEvent.ACTION_MOVE -> { p.x=baseX+(event.rawX-downX).toInt(); p.y=baseY+(event.rawY-downY).toInt(); overlay?.let { window.updateViewLayout(it,p) }; true }
-                MotionEvent.ACTION_UP -> {
-                    abs(event.rawX-downX)>8 || abs(event.rawY-downY)>8
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    downX = event.rawX; downY = event.rawY
+                    baseX = p.x; baseY = p.y; true
                 }
+                MotionEvent.ACTION_MOVE -> {
+                    p.x = baseX + (event.rawX - downX).toInt()
+                    p.y = baseY + (event.rawY - downY).toInt()
+                    overlay?.let { window.updateViewLayout(it, p) }
+                    true
+                }
+                MotionEvent.ACTION_UP -> true
                 else -> false
             }
         }
     }
-    private fun removeOverlay() { overlay?.let { runCatching { window.removeView(it) } }; overlay=null; durationLabel=null }
-    override fun onDestroy() { handler.removeCallbacks(ticker); removeOverlay(); super.onDestroy() }
-    private fun createNotificationChannel() {
-        if (Build.VERSION.SDK_INT >= 26) {
-            val channel = NotificationChannel(CHANNEL_ID, "Active focus sessions", NotificationManager.IMPORTANCE_LOW)
-            (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).createNotificationChannel(channel)
-        }
+
+    private fun chip(s: String, onTap: () -> Unit): TextView = text(s, 12f, Color.WHITE).apply {
+        gravity = Gravity.CENTER
+        setPadding(dp(3), dp(2), dp(3), dp(2))
+        background = rounded(0xFF514268.toInt(), 11)
+        setOnClickListener { onTap() }
     }
-    private fun text(s: String, size: Float, color: Int) = TextView(this).apply { text=s; textSize=size; setTextColor(color) }
-    private fun dp(n: Int) = (n*resources.displayMetrics.density).toInt()
-    private fun rounded(color: Int, radius: Int, stroke: Int): GradientDrawable = GradientDrawable().apply { setColor(color); cornerRadius=dp(radius).toFloat(); setStroke(dp(1),stroke) }
+
+    private fun removeOverlay() {
+        overlay?.let { runCatching { window.removeView(it) } }
+        overlay = null; durationLabel = null; statusLabel = null
+    }
+
+    private fun createChannel() {
+        val channel = NotificationChannel(CHANNEL_ID, "Focus sessions", NotificationManager.IMPORTANCE_LOW)
+        (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).createNotificationChannel(channel)
+    }
+
+    private fun pendingAction(action: String, code: Int): PendingIntent {
+        val intent = Intent(this, FocusOverlayService::class.java).apply { this.action = action }
+        return PendingIntent.getService(this, code, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+    }
+
+    private fun notification(): Notification {
+        val launch = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        return Notification.Builder(this, CHANNEL_ID)
+            .setSmallIcon(android.R.drawable.ic_menu_myplaces)
+            .setContentTitle(if (paused) "Ringo Focus · Paused" else "Ringo Focus · Active")
+            .setContentText(task)
+            .setContentIntent(launch)
+            .addAction(Notification.Action.Builder(null, if (paused) "Resume" else "Pause", pendingAction(if (paused) ACTION_RESUME else ACTION_PAUSE, 1)).build())
+            .addAction(Notification.Action.Builder(null, "Finish", pendingAction(ACTION_STOP, 2)).build())
+            .setOngoing(true)
+            .build()
+    }
+    private fun beginForeground() {
+        if (Build.VERSION.SDK_INT >= 34) startForeground(NOTIFICATION_ID, notification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+        else startForeground(NOTIFICATION_ID, notification())
+    }
+    private fun updateNotification() {
+        (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).notify(NOTIFICATION_ID, notification())
+    }
+
+    override fun onDestroy() {
+        handler.removeCallbacks(ticker)
+        removeOverlay()
+        super.onDestroy()
+    }
+    private fun text(s: String, size: Float, color: Int) = TextView(this).apply { text = s; textSize = size; setTextColor(color) }
+    private fun dp(n: Int) = (n * resources.displayMetrics.density).toInt()
+    private fun rounded(color: Int, radius: Int) = GradientDrawable().apply {
+        setColor(color); cornerRadius = dp(radius).toFloat(); setStroke(dp(1), 0xFF695285.toInt())
+    }
 }
