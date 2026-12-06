@@ -301,15 +301,14 @@ class HistoryActivity : Activity() {
     private fun label(s: String, size: Float, color: Int, bold: Boolean): TextView =
         TextView(this).apply {
             text = l(s)
-            RingoLanguage.direction(this, this@HistoryActivity)
             textSize = size
             setTextColor(color)
-            if (bold) setTypeface(null, Typeface.BOLD)
+            RingoTypography.apply(this, this@HistoryActivity, bold)
         }
 
     private fun action(s: String, color: Int, onTap: () -> Unit): TextView =
         label(s, 12f, Color.WHITE, true).apply {
-            gravity = Gravity.CENTER
+            RingoTypography.apply(this, this@HistoryActivity, true, button = true)
             setPadding(dp(5), 0, dp(5), 0)
             background = rounded(color, 12)
             setOnClickListener { onTap() }
