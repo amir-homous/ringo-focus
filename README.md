@@ -4,7 +4,7 @@
 
 An experimental Android-first focus companion. A small, draggable Ringo card reminds you what you chose to do—inside apps or while working on an offline goal like reading, exercising, or studying.
 
-**Current version:** 0.3.1 prototype (build and on-device timer test pending). v0.3 was smoke-tested on a phone: expanded card, Finish, saved history and outcome selection.
+**Current version:** 0.4.0 alpha (GitHub Actions build / device validation pending). Earlier 0.3 was tested on a phone: floating card, pause, finish, saved history, outcome selection, and +10-min extension.
 
 ## Current focus controls (v0.2+)
 - Open focus (no deadline) or optional 15, 25, 45, 60 minute target.
@@ -28,6 +28,16 @@ An experimental Android-first focus companion. A small, draggable Ringo card rem
 - History now shows seconds for short sessions instead of misleading `0m`.
 - Optional `1 minute · quick timer test` preset verifies the timer-end prompt without waiting 15 minutes.
 - This patch has **not** been validated on-device yet. Finish your current running session before considering an update.
+
+## New in 0.4.0 alpha (needs device testing)
+- Task-first Home: prominent New Focus and a Continue where you left off list.
+- Journey groups existing saved sessions under a task by normalized title. Expand a task to inspect its individual focus sessions.
+- Task-level Completed / In progress is separate from individual session outcomes (Done / Progress / Stopped).
+- Safe-area padding for Home and Journey so titles and last actions avoid Android status/navigation bars.
+- Timer correction: extending a 15-minute goal by 10 minutes now targets exactly 25:00, instead of potentially 25:28.
+- Existing device-local session history is reused, not replaced.
+
+**Limitations:** task grouping currently matches normalized titles rather than stable task IDs, so similarly named distinct tasks may be grouped together. This is a migration-friendly beta UI, not yet a full project/subtask system. Finish still saves locally and opens history via a notification; Android may prevent background apps from automatically launching an Activity.
 
 ## Install an APK from GitHub Actions
 1. Open [Android debug APK workflow](https://github.com/amir-homous/ringo-focus/actions/workflows/android-apk.yml).
