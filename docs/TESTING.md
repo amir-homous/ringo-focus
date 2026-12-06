@@ -132,3 +132,19 @@ GitHub Actions debug APKs may be signed with **different debug keys** between ru
 - Journey screenshot showed **5 saved sessions / 27m 28s focused** and task cards, plus working Backup/Import entry point.
 - The user did not observe the 15-minute goal prompt in that particular early-finished session. Do not mark the timer-end behavior broken based on this test; user finished before expiration.
 - Product implication: distinguish a *planned duration* from a *task completion*. Recognize successful early finish; avoid suggesting a user must fill their timer to achieve their goal.
+
+## December 6, 2026 follow-up — check-ins and visual focus
+- User provided real screenshot of a Supportive 15-minute focus: check-in at **05:10 / 15:00**, showing companion hint, violet progress bar, Yes/Drifted/Break and Snooze.
+- Second screenshot shows another check-in at **10:55 / 15:00** while user was working in ChatGPT, demonstrating the check-in repeats after interaction (actual response timing influences the interval).
+- User asks for **calm looping motion** conveying concentration, and for **live current-task progress on the main Ringo Focus screen** rather than a static task list while a focus is active.
+
+## v0.4.9 QA: live Home and subtle breathing
+- Start a 15m Supportive session, leave and reopen Ringo Home: the active session panel must show task title, increasing elapsed/target, bar, pause/resume and finish. Opening Home must not create another session.
+- Pause from Home, verify timer and progress bar freeze both on Home and floating card; Resume resumes the *same* focus.
+- Finish from Home or overlay, confirm the active panel disappears and Journey has only one finished session.
+- While a session is active, attempt Start Focus from New Focus: reject replacement to prevent losing unsaved session.
+- Start Open Focus: hide target progress bar; show increasing elapsed and Open focus label.
+- Overlay cat's breathing scale cycles subtly while actively focusing; stops on Pause, Check-in and Goal reached, and honors Android animator disabled/reduced motion setting.
+- Check keyboard overlap, narrow screen, long Persian titles, repeated Home/background transitions and Android 11/15.
+- In-process live status resets after process death or service destruction; it does not pretend a non-persisted session is still running.
+- No new third-party app monitoring permission or microphone is used.
