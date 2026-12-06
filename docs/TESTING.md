@@ -123,3 +123,12 @@ GitHub Actions debug APKs may be signed with **different debug keys** between ru
 - The package conflict most likely relates to inconsistent debug signing, but the screenshot alone does not establish a definitive cause; stable signing / Play Protect remain deferred by user's explicit prototype workflow preference.
 - v0.4.7 Journey now distinguishes "Finished before timer" from "Timer goal reached" and lets the user explicitly rate goal achievement. **This UI is source-implemented, not yet phone tested.**
 - QA: finish 11 of 15 minutes → summary says early with 4m remaining and offers goal outcome; finish after timer → says reached target; open focus (no target) → no timed status; marking session goal achieved must remain separate from task Completed/Reopen action.
+
+## Real-device user observations — December 6, 2026, 04:04–04:23 (screenshots)
+- Android installer showed **"App not installed as package conflicts with an existing package"** when attempting to layer another debug APK over the installed one. This is compatible with signing-certificate mismatch, but was not proven by a signature comparison.
+- User elected to uninstall an earlier app build, install a fresh build, and import the latest JSON backup; **Export/Import was reported working**. This does not yet establish integrity across all backup cases.
+- User completed a real-world task **"Komak be mohsen"** (helping a friend) in **11m 07s focused**, shorter than the planned 15 minutes. They selected Finish because the real task was completed; this is a successful task outcome, not a failed timer. A separate screenshot shows the task marked completed in Journey.
+- A separate 15-minute focus titled "Working and Upgrade RF" appeared with normal overlay timer and violet progress indicator at ~03:03–03:18; Pause/Finish buttons were visible and user reported controls working.
+- Journey screenshot showed **5 saved sessions / 27m 28s focused** and task cards, plus working Backup/Import entry point.
+- The user did not observe the 15-minute goal prompt in that particular early-finished session. Do not mark the timer-end behavior broken based on this test; user finished before expiration.
+- Product implication: distinguish a *planned duration* from a *task completion*. Recognize successful early finish; avoid suggesting a user must fill their timer to achieve their goal.
