@@ -1,5 +1,6 @@
 package com.ringofocus.app
 
+import android.animation.ValueAnimator
 import android.app.*
 import android.content.Context
 import android.content.Intent
@@ -29,6 +30,28 @@ class FocusOverlayService : Service() {
         const val EXTRA_CHECKIN_MINUTES = "checkin_minutes"
         private const val CHANNEL_ID = "focus_active"
         private const val NOTIFICATION_ID = 21
+
+        data class LiveFocus(
+            val task: String,
+            val elapsedMs: Long,
+            val targetMs: Long,
+            val paused: Boolean,
+            val waitingForCheckin: Boolean,
+            val goalReached: Boolean
+        )
+
+        // In-process live state. Never persist as if it were a completed session.
+        // Null when no service/session is alive (including after a process restart).
+        private var activeInstance: FocusOverlayService? = null
+
+        fun currentFocus(): LiveFocus? {
+            val service = activeInstance ?: return null
+            if (!service.hasActiveSession) return null
+            return LiveFocus(
+                service.task, service.elapsedMs(), service.targetMs,
+                service.paused, service.showCheckin, service.targetPrompted
+            )
+        }
     }
 
     private lateinit var window: WindowManager
@@ -37,6 +60,7 @@ class FocusOverlayService : Service() {
     private var durationLabel: TextView? = null
     private var statusLabel: TextView? = null
     private var companionFace: TextView? = null
+    private var breathingAnimator: ValueAnimator? = null
     private var companionHint: TextView? = null
     private var focusProgress: ProgressBar? = null
     private var backOnTrackUntilMs = 0L
@@ -99,6 +123,7 @@ class FocusOverlayService : Service() {
                 task = newTask
                 startedAtWall = System.currentTimeMillis()
                 hasActiveSession = true
+                activeInstance = this
                 targetMs = (intent?.getIntExtra(EXTRA_MINUTES, 0) ?: 0).coerceAtLeast(0) * 60_000L
                 checkinIntervalMs = (intent?.getIntExtra(EXTRA_CHECKIN_MINUTES, 0) ?: 0)
                     .coerceIn(0, 60) * 60_000L
@@ -268,6 +293,21 @@ class FocusOverlayService : Service() {
             }
         }
         companionFace = cat
+        // A nearly imperceptible four-second breathing loop, only while actively focusing.
+        // Android's animation accessibility setting is respected; no sound or vibration.
+        if (!paused && !showChoice && !showCheckin && !targetPrompted &&
+            ValueAnimator.areAnimatorsEnabled()) {
+            breathingAnimator = ValueAnimator.ofFloat(1f, 1.045f, 1f).apply {
+                duration = 4400L
+                repeatCount = ValueAnimator.INFINITE
+                addUpdateListener { animation ->
+                    val scale = animation.animatedValue as Float
+                    cat.scaleX = scale
+                    cat.scaleY = scale
+                }
+                start()
+            }
+        }
         header.addView(cat, LinearLayout.LayoutParams(dp(54), dp(49)))
         if (compact) {
             durationLabel = text("", 12f, 0xFFE0D4F4.toInt()).apply { gravity = Gravity.CENTER_VERTICAL }
@@ -385,6 +425,8 @@ class FocusOverlayService : Service() {
     }
 
     private fun removeOverlay() {
+        breathingAnimator?.cancel()
+        breathingAnimator = null
         overlay?.let { runCatching { window.removeView(it) } }
         overlay = null; durationLabel = null; statusLabel = null
         focusProgress = null; companionFace = null; companionHint = null
@@ -393,6 +435,7 @@ class FocusOverlayService : Service() {
     private fun finishSession() {
         if (!hasActiveSession) { stopSelf(); return }
         hasActiveSession = false
+        activeInstance = null
         val focusedMs = elapsedMs()
         val finishedAt = System.currentTimeMillis()
         val id = SessionStore.add(this, task, startedAtWall, finishedAt, focusedMs,
@@ -448,6 +491,7 @@ class FocusOverlayService : Service() {
     }
 
     override fun onDestroy() {
+        if (activeInstance === this) activeInstance = null
         handler.removeCallbacks(ticker)
         removeOverlay()
         super.onDestroy()
