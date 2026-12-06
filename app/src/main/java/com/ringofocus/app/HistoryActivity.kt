@@ -142,18 +142,34 @@ class HistoryActivity : Activity() {
             ).apply { setPadding(0, dp(8), 0, 0) })
         }
 
+        val focusedMs = item.optLong("focusedMs", 0L)
+        val targetMinutes = item.optInt("targetMinutes", 0)
+        if (targetMinutes > 0) {
+            val targetMs = targetMinutes.toLong() * 60_000L
+            val early = focusedMs < targetMs
+            val timing = if (early) "Finished before timer · ${TaskCatalog.duration(targetMs - focusedMs)} remaining"
+                else "Timer goal reached · ${TaskCatalog.duration(focusedMs)} focused"
+            pane.addView(label(timing, 12f,
+                if (early) 0xFFEACD93.toInt() else 0xFF9DE1B3.toInt(), false
+            ).apply { setPadding(0, dp(9), 0, 0) })
+            if (early) {
+                pane.addView(label("Finished your task early? That counts. The timer is a guide.",
+                    12f, 0xFFCFC5DD.toInt(), false
+                ).apply { setPadding(0, dp(5), 0, 0) })
+            }
+        }
         val result = item.optString("result", "unrated")
         val outcome = when (result) {
-            "completed" -> "✓ Session goal completed"
+            "completed" -> "✓ Session goal achieved"
             "progress" -> "↗ Made progress"
             "stopped" -> "○ Stopped for now"
-            else -> "How did this session go? (optional)"
+            else -> "Did you reach your focus goal? (optional)"
         }
         pane.addView(label(outcome, 13f, 0xFFABDBBC.toInt(), false).apply {
             setPadding(0, dp(10), 0, dp(8))
         })
         val outcomes = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        listOf("completed" to "✓ Done", "progress" to "↗ Progress", "stopped" to "○ Stopped")
+        listOf("completed" to "✓ Goal done", "progress" to "↗ Progress", "stopped" to "○ Stopped")
             .forEachIndexed { index, pair ->
                 outcomes.addView(action(pair.second,
                     if (result == pair.first) 0xFF478567.toInt() else 0xFF504363.toInt()) {
@@ -164,6 +180,8 @@ class HistoryActivity : Activity() {
                 })
             }
         pane.addView(outcomes)
+        pane.addView(label("Session outcome is separate from task completion.", 11f,
+            0xFFB7A9C9.toInt(), false).apply { setPadding(0, dp(8), 0, 0) })
 
         val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         row.addView(action("▶ Focus again", 0xFF6550A0.toInt()) {
