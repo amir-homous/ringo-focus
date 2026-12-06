@@ -171,3 +171,11 @@ GitHub Actions debug APKs may be signed with **different debug keys** between ru
 - On device: switch to Persian, start a 1-minute test, pause/resume, check goal reached, inspect notification and overlay, finish; switch back to English; verify the active session and records stay intact.
 - Test long mixed-script task titles and right-to-left input; verify buttons do not overlap at increased accessibility font size.
 - Changing language during an active focus may require re-rendering the floating overlay (e.g. pause/resume) for all strings to refresh. This is a known alpha limitation.
+
+## v0.4.12 Persian Journey and Backup localization (device tests pending)
+- In **فارسی** mode: Journey header, task groups, session compact rows, expanded outcome buttons, post-Finish summary and deletion warnings are localized.
+- Backup export/import page and its confirmations are localized; import still merges by session ID; no data format change.
+- App language toggle remains in Home. Stored task titles and JSON backup contents remain unchanged.
+- Text direction for Journey/Backup labels follows the selected locale; mixed Persian/Latin task titles remain readable.
+- Test: in Persian, finish early, tap session summary notification, mark task complete, reopen it, expand session details, export, import same backup, confirm no duplicates and switch back to English.
+- **Known remaining tasks:** proper resource-string system, more comprehensive RTL layout mirroring, Persian locale fonts, digit conventions, some technical error strings, and accessibility verification. Do not call this fully localized yet.
