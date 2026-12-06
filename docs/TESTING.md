@@ -195,3 +195,13 @@ GitHub Actions debug APKs may be signed with **different debug keys** between ru
 - In Journey, aggregate time, task total, session time, pause duration, and remaining time should be readable in Persian words in Persian mode; English mode must remain unchanged.
 - Verify changing language does not alter saved timestamps, titles, session totals, or JSON backup.
 - Check wide/large fonts, long bilingual task titles, notification wording and Arabic/Persian script shapers on Android 11 and 15.
+
+## v0.4.14 intelligent in-app overlay regression (not yet phone tested)
+- During an active 1-minute or 15-minute focus, navigate from another app back to Ringo Home: the redundant overlay should **auto-compact** while the live Home panel remains visible. It should not delete or restart the current session.
+- Navigate Home → Journey → Backup → Journey while the session is active: compact status should remain stable; activity transitions should not create repeated full-size flashes.
+- Leave Ringo for another app: the overlay should return to its prior manual size preference. Dragging, compacting and expanding should still work.
+- Tap the Ringo emoji while inside the app to manually **expand** the card; tap again to minimize. Manual expansion should survive normal internal screens until leaving the app.
+- If the goal prompt (+10 / Pause / Finish) or check-in (Yes / Drifted / Break / Not now) is active, it should **remain expanded even inside Ringo**, so actionable choices are never hidden by auto-compact.
+- Pause/resume and end a session from either floating overlay or Home; ensure only one session is saved to Journey.
+- Verify with Android 11 and 15, landscape, long mixed Persian/English title, large font, reduced animation and drag positions.
+- No new Android permission added. App visibility is tracked only for Ringo's own Activities, not other apps; nothing about foreground app names or external screen content is collected.
