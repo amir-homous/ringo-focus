@@ -91,3 +91,16 @@ GitHub Actions debug APKs may be signed with **different debug keys** between ru
 - Confirm timer-end prompt has priority over pending check-ins and paused time does not advance focused-time check-in interval.
 - With Quiet mode and older saved sessions, extra check-in summary text should stay hidden.
 - Verify with overlay compact/expand and delayed responses; active focus session should be finished before uninstalling any test APK.
+
+## v0.4.3 real-device result (2026-12-06)
+- On Android 15 Xiaomi, with a 15-minute focus and Supportive Mode, screenshot at **05:05 / 15:00** shows overlay "Still with this focus?" and Yes / Drifted / Break.
+- User tapped **Drifted** and after a few seconds selected **Return**. The focus session continued without interruption; completion and history not yet evaluated in this report.
+- This supports check-in scheduling and successful return navigation for a single device trial. It does **not** prove that attention was objectively detected.
+
+## v0.4.5 overlay companion states to verify (source implemented, awaiting device tests)
+- Timed sessions: subtle lavender progress line under focus timer, fills smoothly according to focused elapsed time, stops on Pause, adjusts after +10-minute extension.
+- Open Focus: progress line omitted because there is no duration target.
+- Check-in state label shows GENTLE CHECK-IN, then READY TO RETURN after Drifted, then BACK ON TRACK for about eight *focused* seconds after Return.
+- Expiration: GOAL REACHED and +10/Pause/Finish take precedence over any check-in.
+- Minimized overlay: full controls/progress hidden; the restored expanded overlay should preserve active choice and current progress.
+- Check accessibility and legibility at different system font sizes, RTL titles, Android 11 and 15; no distracting animation, no additional notification sound.
