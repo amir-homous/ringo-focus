@@ -27,6 +27,33 @@ object RingoLanguage {
         return translations[english] ?: english
     }
 
+    /** Keep an entire elapsed/target clock run in LTR order inside Persian prose. */
+    fun clock(context: Context, elapsed: String, target: String? = null): String {
+        val content = if (target == null) elapsed else "$elapsed / $target"
+        // Unicode LRI/PDI prevent a mixed RTL TextView from reversing clock order.
+        return if (isPersian(context)) "\u2066$content\u2069" else content
+    }
+
+    /** Short localized time for task cards/history; does not change stored milliseconds. */
+    fun duration(context: Context, milliseconds: Long): String {
+        if (!isPersian(context)) return TaskCatalog.duration(milliseconds)
+        val wholeSeconds = (milliseconds.coerceAtLeast(0L) / 1000L)
+        val hours = wholeSeconds / 3600
+        val minutes = (wholeSeconds % 3600) / 60
+        val seconds = wholeSeconds % 60
+        return when {
+            hours > 0L -> "${digits(hours.toString())} ساعت و ${digits(minutes.toString())} دقیقه"
+            minutes > 0L -> "${digits(minutes.toString())} دقیقه و ${digits(seconds.toString())} ثانیه"
+            else -> "${digits(seconds.toString())} ثانیه"
+        }
+    }
+
+    fun digits(input: String): String = buildString(input.length) {
+        input.forEach { ch ->
+            append(if (ch in '0'..'9') ('۰'.code + ch.code - '0'.code).toChar() else ch)
+        }
+    }
+
     fun direction(view: TextView, context: Context) {
         if (isPersian(context)) {
             view.textDirection = View.TEXT_DIRECTION_FIRST_STRONG_RTL
