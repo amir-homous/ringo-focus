@@ -25,8 +25,6 @@ class FocusOverlayService : Service() {
         const val ACTION_STOP = "com.ringofocus.app.STOP"
         const val ACTION_PAUSE = "com.ringofocus.app.PAUSE"
         const val ACTION_RESUME = "com.ringofocus.app.RESUME"
-        const val ACTION_APP_VISIBILITY = "com.ringofocus.app.APP_VISIBILITY"
-        const val EXTRA_APP_VISIBLE = "app_visible"
         const val EXTRA_TASK = "task"
         const val EXTRA_MINUTES = "minutes"
         const val EXTRA_CHECKIN_MINUTES = "checkin_minutes"
@@ -45,6 +43,10 @@ class FocusOverlayService : Service() {
         // In-process live state. Never persist as if it were a completed session.
         // Null when no service/session is alive (including after a process restart).
         private var activeInstance: FocusOverlayService? = null
+
+        fun notifyAppVisibility(visible: Boolean) {
+            activeInstance?.onAppVisibilityChanged(visible)
+        }
 
         fun currentFocus(): LiveFocus? {
             val service = activeInstance ?: return null
@@ -118,15 +120,6 @@ class FocusOverlayService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
-            ACTION_APP_VISIBILITY -> {
-                val visible = intent.getBooleanExtra(EXTRA_APP_VISIBLE, false)
-                if (visible != appVisible) {
-                    appVisible = visible
-                    expandInsideApp = false
-                    if (hasActiveSession) renderOverlay()
-                }
-                return START_NOT_STICKY
-            }
             ACTION_STOP -> { finishSession(); return START_NOT_STICKY }
             ACTION_PAUSE -> { pauseSession(); return START_NOT_STICKY }
             ACTION_RESUME -> { resumeSession(); return START_NOT_STICKY }
@@ -162,6 +155,13 @@ class FocusOverlayService : Service() {
             }
         }
         return START_NOT_STICKY
+    }
+
+    private fun onAppVisibilityChanged(visible: Boolean) {
+        if (visible == appVisible) return
+        appVisible = visible
+        expandInsideApp = false
+        if (hasActiveSession) renderOverlay()
     }
 
     private fun elapsedMs(): Long {
