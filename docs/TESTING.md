@@ -104,3 +104,13 @@ GitHub Actions debug APKs may be signed with **different debug keys** between ru
 - Expiration: GOAL REACHED and +10/Pause/Finish take precedence over any check-in.
 - Minimized overlay: full controls/progress hidden; the restored expanded overlay should preserve active choice and current progress.
 - Check accessibility and legibility at different system font sizes, RTL titles, Android 11 and 15; no distracting animation, no additional notification sound.
+
+## v0.4.6 provisional companion moods (pending device verification)
+- Focus idle/active: plain cat emoji, no additional text after previous transient feedback has expired.
+- Pause: sleeping emoji and "Ringo is resting with you."
+- Resume: active expression and regular status; time remains unchanged while paused.
+- Drifted: reassuring no-judgment microcopy. Return: a happy cat and a brief "Nice return" message for about eight focused seconds.
+- Timer reached: celebratory expression and short confirmation, while +10/Pause/Finish remain available.
+- Compact mode: companion face updates; returning to expanded mode restores the current state.
+- All cat faces are **temporary emoji placeholders**. Final Ringo character artwork is not yet implemented and requires approved assets; emoji appearance varies by Android device.
+- No audio, haptic feedback or automatic app monitoring was added. Check overlay height/touch behavior around system bars and long Persian task titles on device.
