@@ -151,7 +151,8 @@ class MainActivity : Activity() {
             setSingleLine(false)
             maxLines = 3
             hint = RingoLanguage.tr(this@MainActivity, "Work, workout, reading, anything...")
-            textDirection = View.TEXT_DIRECTION_FIRST_STRONG
+            RingoTypography.apply(this, this@MainActivity, false)
+            minHeight = dp(50)
             setTextColor(Color.WHITE)
             setHintTextColor(0xFFA9A0B7.toInt())
             setPadding(dp(14), dp(10), dp(14), dp(10))
@@ -237,7 +238,10 @@ class MainActivity : Activity() {
         root.addView(control("Journey · History & completed tasks", 0xFF423552.toInt()) {
             startActivity(Intent(this, HistoryActivity::class.java))
         }, LinearLayout.LayoutParams(-1, dp(54)).apply { topMargin = dp(9) })
-        root.addView(text(if (RingoLanguage.isPersian(this)) "نسخه آزمایشی ۰.۴.۱۳ · نمایش زمان و راست‌به‌چپ" else "Prototype 0.4.13 · RTL clock and readability", 11f, 0xFF9286A5.toInt(), false).apply {
+        val version = packageManager.getPackageInfo(packageName, 0).versionName ?: "alpha"
+        val footer = if (RingoLanguage.isPersian(this)) "نسخه آزمایشی ${RingoLanguage.digits(version)} · رینگو کنارته"
+            else "Prototype $version · Ringo is with you"
+        root.addView(text(footer, 11f, 0xFF9286A5.toInt(), false).apply {
             setPadding(0, dp(18), 0, dp(8))
         })
 
@@ -324,13 +328,12 @@ class MainActivity : Activity() {
     private fun text(s: String, size: Float, color: Int, bold: Boolean): TextView =
         TextView(this).apply {
             text = RingoLanguage.tr(this@MainActivity, s); textSize = size; setTextColor(color)
-            RingoLanguage.direction(this, this@MainActivity)
-            if (bold) setTypeface(null, Typeface.BOLD)
+            RingoTypography.apply(this, this@MainActivity, bold)
         }
 
     private fun control(s: String, color: Int, action: () -> Unit): TextView =
         text(s, 14f, Color.WHITE, true).apply {
-            gravity = Gravity.CENTER
+            RingoTypography.apply(this, this@MainActivity, true, button = true)
             setPadding(dp(12), 0, dp(12), 0)
             background = rounded(color, 13)
             setOnClickListener { action() }
