@@ -254,9 +254,35 @@ class FocusOverlayService : Service() {
         overlay = null; durationLabel = null; statusLabel = null
     }
 
+    private fun finishSession() {
+        if (!hasActiveSession) { stopSelf(); return }
+        hasActiveSession = false
+        val focusedMs = elapsedMs()
+        val finishedAt = System.currentTimeMillis()
+        val id = SessionStore.add(this, task, startedAtWall, finishedAt, focusedMs, (targetMs / 60_000L).toInt())
+        handler.removeCallbacks(ticker)
+        removeOverlay()
+        stopForeground(STOP_FOREGROUND_REMOVE)
+        val open = Intent(this, HistoryActivity::class.java).apply {
+            putExtra("session_id", id)
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        }
+        val pending = PendingIntent.getActivity(this, 7, open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        val notification = Notification.Builder(this, "focus_summary")
+            .setSmallIcon(android.R.drawable.ic_menu_myplaces)
+            .setContentTitle("Focus session saved")
+            .setContentText("Tap for your summary: " + task)
+            .setAutoCancel(true)
+            .setContentIntent(pending)
+            .build()
+        (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).notify(22, notification)
+        stopSelf()
+    }
+
     private fun createChannel() {
-        val channel = NotificationChannel(CHANNEL_ID, "Focus sessions", NotificationManager.IMPORTANCE_LOW)
-        (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).createNotificationChannel(channel)
+        val manager = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
+        manager.createNotificationChannel(NotificationChannel(CHANNEL_ID, "Focus sessions", NotificationManager.IMPORTANCE_LOW))
+        manager.createNotificationChannel(NotificationChannel("focus_summary", "Finished sessions", NotificationManager.IMPORTANCE_DEFAULT))
     }
 
     private fun pendingAction(action: String, code: Int): PendingIntent {
