@@ -447,7 +447,7 @@ class FocusOverlayService : Service() {
     }
 
     private fun chip(s: String, onTap: () -> Unit): TextView = text(s, 12f, Color.WHITE).apply {
-        gravity = Gravity.CENTER
+        RingoTypography.apply(this, this@FocusOverlayService, false, button = true)
         setPadding(dp(3), dp(2), dp(3), dp(2))
         background = rounded(0xFF514268.toInt(), 11)
         setOnClickListener { onTap() }
@@ -525,7 +525,12 @@ class FocusOverlayService : Service() {
         removeOverlay()
         super.onDestroy()
     }
-    private fun text(s: String, size: Float, color: Int) = TextView(this).apply { text = s; textSize = size; setTextColor(color) }
+    private fun text(s: String, size: Float, color: Int) = TextView(this).apply {
+        text = s
+        textSize = size
+        setTextColor(color)
+        RingoTypography.apply(this, this@FocusOverlayService, false)
+    }
     private fun dp(n: Int) = (n * resources.displayMetrics.density).toInt()
     private fun rounded(color: Int, radius: Int) = GradientDrawable().apply {
         setColor(color); cornerRadius = dp(radius).toFloat(); setStroke(dp(1), 0xFF695285.toInt())
