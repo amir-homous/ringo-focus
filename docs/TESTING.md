@@ -7,6 +7,13 @@
 - v0.1 cat is an emoji placeholder, not the approved Ringo art.
 - Do not infer the overlay will work across every app, device or protected screen.
 
+## v0.3 field observations (2026-12-06)
+- Screenshots show three finished sessions in local History and successful outcome changes (Done, Progress).
+- Original History displayed `0m` for very short sessions because duration was rounded down to whole minutes; display precision fixed in 0.3.1.
+- Floating card expanded, action button spacing and pause state were observed on a real phone.
+- The 15-minute end-of-target suggestion has **not yet been verified on device**; 0.3.1 includes an explicit one-minute QA preset.
+- Never uninstall an active focus session to upgrade; finish the session first and assess signing/data-loss risk.
+
 ## Checklist for every build
 1. Download APK only from this project's Actions or official Releases.
 2. Fresh install; grant only required permissions.
