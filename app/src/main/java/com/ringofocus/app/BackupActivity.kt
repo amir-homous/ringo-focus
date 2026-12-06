@@ -133,15 +133,14 @@ class BackupActivity : Activity() {
     private fun text(s: String, size: Float, color: Int, bold: Boolean): TextView =
         TextView(this).apply {
             text = l(s)
-            RingoLanguage.direction(this, this@BackupActivity)
             textSize = size
             setTextColor(color)
-            if (bold) setTypeface(null, Typeface.BOLD)
+            RingoTypography.apply(this, this@BackupActivity, bold)
         }
 
     private fun button(label: String, color: Int, onClick: () -> Unit): TextView =
         text(label, 15f, Color.WHITE, true).apply {
-            gravity = Gravity.CENTER
+            RingoTypography.apply(this, this@BackupActivity, true, button = true)
             setPadding(dp(9), 0, dp(9), 0)
             background = GradientDrawable().apply {
                 setColor(color)
