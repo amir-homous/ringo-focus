@@ -12,13 +12,17 @@ object UiInsets {
             val bars = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                 insets.getInsets(WindowInsets.Type.systemBars())
             } else null
-            val l = bars?.left ?: @Suppress("DEPRECATION") insets.systemWindowInsetLeft
-            val t = bars?.top ?: @Suppress("DEPRECATION") insets.systemWindowInsetTop
-            val r = bars?.right ?: @Suppress("DEPRECATION") insets.systemWindowInsetRight
-            val b = bars?.bottom ?: @Suppress("DEPRECATION") insets.systemWindowInsetBottom
+            val l = bars?.left ?: legacyLeft(insets)
+            val t = bars?.top ?: legacyTop(insets)
+            val r = bars?.right ?: legacyRight(insets)
+            val b = bars?.bottom ?: legacyBottom(insets)
             v.setPadding(left + l, top + t, right + r, bottom + b)
             insets
         }
         view.requestApplyInsets()
     }
+    @Suppress("DEPRECATION") private fun legacyLeft(i: WindowInsets) = i.systemWindowInsetLeft
+    @Suppress("DEPRECATION") private fun legacyTop(i: WindowInsets) = i.systemWindowInsetTop
+    @Suppress("DEPRECATION") private fun legacyRight(i: WindowInsets) = i.systemWindowInsetRight
+    @Suppress("DEPRECATION") private fun legacyBottom(i: WindowInsets) = i.systemWindowInsetBottom
 }
