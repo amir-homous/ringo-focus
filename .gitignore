@@ -1,0 +1,23 @@
+# Android / Gradle
+.gradle/
+build/
+**/build/
+local.properties
+.idea/
+*.iml
+/captures/
+
+# Private signing material: NEVER add these to this public repository
+*.jks
+*.keystore
+*.p12
+*.pfx
+keystore.properties
+signing.properties
+*.pem
+*.key
+
+# Other local secrets
+.env
+.env.*
+!.env.example
