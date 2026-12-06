@@ -179,3 +179,19 @@ GitHub Actions debug APKs may be signed with **different debug keys** between ru
 - Text direction for Journey/Backup labels follows the selected locale; mixed Persian/Latin task titles remain readable.
 - Test: in Persian, finish early, tap session summary notification, mark task complete, reopen it, expand session details, export, import same backup, confirm no duplicates and switch back to English.
 - **Known remaining tasks:** proper resource-string system, more comprehensive RTL layout mirroring, Persian locale fonts, digit conventions, some technical error strings, and accessibility verification. Do not call this fully localized yet.
+
+## 2026-12-06 Persian device screenshots / RTL test observations
+- User tested the bilingual Persian interface, overlay countdown/goal prompt, compact mode, active Home dashboard and translated Journey.
+- Mixed English task names are preserved (e.g. "Upgrade & Test RF 0.4.13"); task titles are user content, never translated automatically.
+- Persian Home showed a confusing mixed-direction elapsed/target readout (for example target 11:00 appearing visually before elapsed 02:03), motivating explicit LTR isolation for clock ranges.
+- Journey displayed raw Latin short durations such as "52m 49s" amid Persian text, motivating human-readable Persian duration formatting.
+- A floating overlay obscures app content when placed over Ringo Home/Journey, as it does over other apps. This is a separate visual UX consideration, not a proven bug; consider context-aware auto-collapse after user opt-in.
+- The user reported continuing to test v0.4.12. This screenshot alone does not certify all features.
+
+## v0.4.13 RTL readability smoke tests (device validation pending)
+- In Persian and English, compare a live timed 1-minute focus on Home and overlay: the logical text must be **elapsed / target** (e.g. 00:25 / 01:00), with no visually reversed order.
+- Compact floating overlay must retain correct ordering, including when dragged between apps and on mixed-script screens.
+- At goal reached, still show actual elapsed followed by the translated goal label.
+- In Journey, aggregate time, task total, session time, pause duration, and remaining time should be readable in Persian words in Persian mode; English mode must remain unchanged.
+- Verify changing language does not alter saved timestamps, titles, session totals, or JSON backup.
+- Check wide/large fonts, long bilingual task titles, notification wording and Arabic/Persian script shapers on Android 11 and 15.
