@@ -148,3 +148,17 @@ GitHub Actions debug APKs may be signed with **different debug keys** between ru
 - Check keyboard overlap, narrow screen, long Persian titles, repeated Home/background transitions and Android 11/15.
 - In-process live status resets after process death or service destruction; it does not pretend a non-persisted session is still running.
 - No new third-party app monitoring permission or microphone is used.
+
+## v0.4.9 real Android smoke test (2026-12-06 ~04:47–04:49)
+- User installed 0.4.9 and provided overlay screenshots at 00:30 / 01:00 and paused at 00:47 / 01:00, showing expected Pause→Resume controls and resting companion message.
+- Journey screenshot shows one task, "install and test RF 0.4.9", with three focus sessions totaling 2m 37s, preserved as one grouped task rather than duplicated task cards.
+- User tested session result options and Home screen; no active Home dashboard screenshot yet, so do not mark it device-verified.
+- Three expanded sessions make the Journey card very tall and difficult to scan, prompting compact, independently expandable session details.
+
+## v0.4.10 compact Journey QA (not yet phone tested)
+- Expand a task containing 3+ sessions. Each session should initially show sequence, date, focused time, result label, and **View details**; full action row and optional check-in details stay hidden.
+- Tap View details, edit result, then verify the same item remains open and scroll does not jump back to the top.
+- Tap Hide details, verify details collapse. Highlighted session opened from finish notification should be expanded automatically.
+- Expand/collapse task groups after scrolling and check that viewport is preserved without skipping the selected task.
+- Delete a session from its expanded panel, verify session counts and total focus update without duplicate items.
+- Verify old imported records, long Persian task titles, Android 11 and 15, and Home navigation.
