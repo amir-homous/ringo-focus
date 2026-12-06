@@ -57,6 +57,10 @@ class HistoryActivity : Activity() {
             finish()
         }, LinearLayout.LayoutParams(-1, dp(52)).apply { topMargin = dp(18); bottomMargin = dp(18) })
 
+        root.addView(action("↗ Export / Import backup", 0xFF514268.toInt()) {
+            startActivity(Intent(this, BackupActivity::class.java))
+        }, LinearLayout.LayoutParams(-1, dp(52)).apply { bottomMargin = dp(18) })
+
         val tasks = TaskCatalog.list(this)
         if (tasks.isEmpty()) {
             root.addView(label("No finished sessions yet. Ringo will save them when you finish a focus session.", 15f, 0xFFCBC2DC.toInt(), false))
