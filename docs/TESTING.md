@@ -58,3 +58,15 @@ GitHub Actions debug APKs may be signed with **different debug keys** between ru
 - The form heading distinguishes `FOCUS ON THIS TASK AGAIN` from `NEW FOCUS SESSION`.
 - Regression: from bottom card with form collapsed, from expanded blank New Focus form, with typed draft, with keyboard visible, and in landscape/long Persian text.
 - **No session persistence migration or stable APK signing in this patch**. Don't uninstall a copy with valued local history solely for this test.
+
+## v0.4.2 backup verification (not yet device-tested)
+- Compiles on GitHub Actions and produces a debug APK; this does not certify backup round-trip behavior.
+- Before a valuable test, confirm that Android allows a **normal in-place installation** over the existing app. If signing mismatch / Play Protect blocks the install, stop; do not uninstall or bypass security warnings.
+- In Journey, open Export / Import backup, save JSON using Android document picker. Check it exists in Files.
+- On a **spare test installation with expendable data**, import the file and verify task titles, timestamps, pause duration, task-completed statuses and total time.
+- Import the same backup twice and confirm there are no duplicate sessions.
+- Create a session after import, then import again and confirm that the newer local session is preserved.
+- Test invalid JSON, wrong format version, very large files, empty histories and cancellation of the document picker.
+- Backups are plain JSON and contain personally entered focus tasks; never upload as an unredacted public issue attachment.
+- The current export is a manual user action, not an automatic cloud backup. Active sessions are not included until Finish.
+- Stable signing and Play Protect warning review remain pending. A debug APK with a different signature cannot update an old installation in place.
