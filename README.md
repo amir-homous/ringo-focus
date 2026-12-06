@@ -1,77 +1,114 @@
 # 🐱 Ringo Focus
 
-**One thing. Right now.**
+### One thing. Right now. — فقط یک کار، همین حالا.
 
-An experimental Android-first focus companion. A small, draggable Ringo card reminds you what you chose to do—inside apps or while working on an offline goal like reading, exercising, or studying.
+**Ringo Focus** is an Android-first, bilingual (Persian / English) **focus companion** built around a small, draggable Ringo card that stays with you while you work, study, read, exercise, or use other apps.
 
-**Current version:** 0.4.2 alpha (CI build / device validation pending). Earlier 0.4 was installed and tested on a phone; security warning and safe upgrades are open issues.
+The goal is **not** to become another complicated task manager. Ringo gently helps you remember what you meant to focus on—and return when your attention drifts.
 
-## Current focus controls (v0.2+)
-- Open focus (no deadline) or optional 15, 25, 45, 60 minute target.
-- Expanded/compact floating reminder card.
-- Pause, resume and finish from the card or notification.
-- Active elapsed time excludes pauses and remains accurate when the card changes size.
-- When a chosen duration ends, Ringo *suggests* +10 minutes, Pause or Finish; it never ends the session without your choice.
-- Goal text remains on expanded card; compact mode shows the timer.
+> **Alpha prototype — v0.4.14.** Active development; APK builds are for personal testing, not a Play Store or security-reviewed public release.
+>
+> فارسی: رینگو فوکس یک همراه تمرکز برای اندروید است. هدفش کمک به حفظ تمرکز و برگشتن به کار اصلی است، نه مدیریت پروژه‌های پیچیده. رابط فارسی هنوز در مرحله اصلاح RTL و خوانایی قرار دارد.
 
-## New in v0.3 (smoke-tested on device)
-- Each explicit **Finish** saves the task, start/end timestamps, focus duration excluding pauses, pause duration, target minutes and optional result to **device-local history**.
-- A discreet notification lets you open the session summary rather than interrupting the current screen.
-- **History & progress** on the home screen shows previous sessions, lets users rate outcome (Done / Progress / Stopped), continue a task, delete a record or delete all history.
-- Updated floating card spacing and larger touch areas.
+## ✨ What works today
 
-**Important:** unfinished sessions interrupted by a process kill are not yet restored; persistence applies when Finish is explicitly chosen. No cloud backup.
+| Area | Implemented behavior |
+| --- | --- |
+| **Floating Ringo** | Draggable overlay above other apps; expanded and compact card; focus title, elapsed time and optional goal |
+| **Focus timer** | Open focus or preset 1 (test), 15, 25, 45, 60 minutes; Pause / Resume / Finish; paused time excluded |
+| **Goal reached** | At the target, choose **+10 min**, Pause or Finish; timer never automatically ends your task |
+| **Gentle check-ins** | Optional **Quiet** (off), **Gentle** (every 10 focused minutes), or **Supportive** (every 5); Yes / Drifted / Break / Not now, then Return |
+| **Ringo Companion preview** | Temporary emoji moods, a very subtle breathing loop, and reassuring messages—no audio or surveillance |
+| **Active Home panel** | Current task, live elapsed/goal progress and Pause / Resume / Finish in the app itself |
+| **Tasks & Journey** | Continue a saved task with another session; separate task completion from session outcome; compact session rows, expandable details |
+| **Finish summary** | Focus time saved locally; early real-world task completion counts as a success even before the timer ends |
+| **Manual backup** | JSON Export / Import through Android's system file picker; restore merges by session ID |
+| **Languages** | فارسی / English switch; Home, overlay, check-ins, Journey and backup text translated, with iterative RTL improvements |
 
-**Not yet implemented:** AI attention detection; audio/voice/haptic reminders; shared rooms and chat; sync between devices; real Ringo character artwork; release signing.
+**Important distinctions:** **Finish** saves *a focus session*. **Task finished / Mark done** closes *the task*. **Continue** starts a *new session for the same task*. Reaching a timer target does not mark the task complete.
 
-## v0.3.1 QA refinements
-- History now shows seconds for short sessions instead of misleading `0m`.
-- Optional `1 minute · quick timer test` preset verifies the timer-end prompt without waiting 15 minutes.
-- This patch has **not** been validated on-device yet. Finish your current running session before considering an update.
+### 🧪 What has actually been tested?
 
-## New in 0.4.0 alpha (needs device testing)
-- Task-first Home: prominent New Focus and a Continue where you left off list.
-- Journey groups existing saved sessions under a task by normalized title. Expand a task to inspect its individual focus sessions.
-- Task-level Completed / In progress is separate from individual session outcomes (Done / Progress / Stopped).
-- Safe-area padding for Home and Journey so titles and last actions avoid Android status/navigation bars.
-- Timer correction: extending a 15-minute goal by 10 minutes now targets exactly 25:00, instead of potentially 25:28.
-- Existing device-local session history is reused, not replaced.
+This app has been exercised on an Android 15 Xiaomi device and also installed in early form on Android 11. Device screenshots and feedback have demonstrated floating controls, Pause/Resume/Finish, recurring check-ins, target-reached prompt, session grouping and a manual Export → reinstall → Import round trip.
 
-**Limitations:** task grouping currently matches normalized titles rather than stable task IDs, so similarly named distinct tasks may be grouped together. This is a migration-friendly beta UI, not yet a full project/subtask system. Finish still saves locally and opens history via a notification; Android may prevent background apps from automatically launching an Activity.
+**v0.4.14 auto-compact behavior has not yet been device-verified.** A passing CI build proves compilation, not usability or security. See [testing notes](docs/TESTING.md).
 
-## New in 0.4.2 — device-local JSON backup (device validation pending)
-- In Journey, tap **Export / Import backup** to save or restore focus sessions and task completion state.
-- Uses Android's system file picker without storage permission. Imports deduplicate by session ID and don't delete existing sessions.
-- The backup contains private task titles and timestamps: keep the file secure.
-- **Critical:** If Android refuses an in-place update from an older debug APK, **do not uninstall it** to obtain the export feature. Older builds cannot export, and uninstalling removes their history.
-- See [Backup, signing and migration limitations](docs/BACKUP_AND_SIGNING.md).
+## 📱 Install the latest alpha APK
 
-## Install an APK from GitHub Actions
-1. Open [Android debug APK workflow](https://github.com/amir-homous/ringo-focus/actions/workflows/android-apk.yml).
-2. Open the **latest successful** build from `main`.
-3. Download artifact `ringo-focus-debug-apk` (GitHub may require sign-in).
-4. Extract ZIP and install `app-debug.apk` on your Android device.
-5. Give **Display over other apps** permission only to Ringo Focus. Tap Start again after returning from settings.
+1. Open [**Android debug APK builds**](https://github.com/amir-homous/ringo-focus/actions/workflows/android-apk.yml).
+2. Choose the **latest successful** `main` run for the version you want.
+3. Download the `ringo-focus-debug-apk` artifact (GitHub sign-in may be necessary).
+4. Extract the ZIP, then install `app-debug.apk` on your Android phone.
+5. Give Ringo **Display over other apps** permission when Android asks. The app also uses a foreground-service notification while focusing.
 
-**Important:** each CI run may use a different debug signing key. If installing a new debug version over an older debug APK says 'App not installed', uninstall the older debug app first; this may clear app data. Do **not** disable Play Protect broadly.
+**APK caveats:**
+- GitHub Actions debug APKs may use **different signing certificates** between runs. Android may refuse an in-place update with a package-conflict error; don't assume that changing the version fixes it.
+- Uninstalling an older build **deletes its local app data**. Export a JSON backup from Journey first if you need that history, and verify that the file really exists. Import after a clean install. Active unfinished sessions are not backed up.
+- Some testers have seen a **Google Play Protect warning**. Stable release signing and security review are still pending. Do not disable Play Protect as a general workaround; alpha APKs are not approved public downloads.
+- Backup files contain personally entered task titles and timestamps and are **unencrypted**.
 
-## Build locally
-Android SDK 35, JDK 17, Gradle 8.9.
+[Backup and signing guidance](docs/BACKUP_AND_SIGNING.md) · [Device QA](docs/TESTING.md)
+
+## 🚀 Try a focus session
+
+1. In Home, select **فارسی** or **English**.
+2. Enter **one thing** you want to focus on, or **Continue** an earlier task.
+3. Choose Open Focus or a timer preset, then select **Quiet**, **Gentle**, or **Supportive** check-ins.
+4. Start. Ringo stays in a draggable overlay while you use other apps or work away from the screen.
+5. If asked *“Still with this focus?”*, respond freely. **Drifted** helps you return without guilt; **Not now** postpones the next check-in.
+6. Pause as needed, or Finish when your actual goal is achieved—even if that happens sooner than planned.
+7. Review your session in **Journey** and optionally mark the overall task complete.
+
+### Why the app can appear over other apps
+
+Ringo uses Android's `SYSTEM_ALERT_WINDOW` permission plus a foreground service to show a persistent, user-initiated floating reminder. It does **not** require access to which other apps you're using, screen recording, microphone data or a cloud account.
+
+**New in v0.4.14:** While one of Ringo's own screens is in the foreground, the redundant floating card automatically collapses; leaving the app restores the previous overlay preference. Time-up and check-in choices remain visible and can still be handled. You can manually expand the card.
+
+## 🛠️ Build from source
+
+Requirements: **JDK 17**, **Android SDK 35**, **Gradle 8.9**.
+
 ```bash
 gradle :app:assembleDebug
 ```
 
-## Documents
+Debug APK output: `app/build/outputs/apk/debug/app-debug.apk`.
+
+A separate **manual signed-candidate** GitHub Actions workflow is prepared, but it does not produce signed releases until the owner securely configures private signing secrets. **Never commit or share the keystore/passwords.**
+
+## 🧭 Roadmap
+
+The product direction is **Ringo Companion + Cozy Ringo Universe**:
+
+- **Near term:** refine RTL and typography (including properly licensed Persian font), accessibility, reliable live focus controls, context-aware overlay, and trustworthy focus/return feedback.
+- **Companion identity:** replace placeholder emoji with approved Ringo art, expressive but low-distraction motion, thoughtful optional sound/haptics.
+- **Cozy Universe:** small visual environment growing with genuine moments of focus and *returning* to focus—not forcing time for its own sake.
+- **Longer term:** desktop/mobile continuity, optional widgets and wearable cues, private invite-only shared focus rooms with cooperative progress. All opt-in; no surveillance.
+- **Before broader distribution:** stable APK release signing, verified in-place upgrades, backup/migration QA, Play Protect review and an explicit license decision.
+
+**Not implemented:** AI attention detection, app-usage monitoring, synchronized multi-device accounts, group rooms/chat, real mascot art, full audio/voice companion, or a full project/subtask hierarchy.
+
+See the [living roadmap](docs/ROADMAP.md).
+
+## 📚 Project docs
+
 - [Product principles and experiences](docs/PRODUCT.md)
-- [Roadmap and decisions](docs/ROADMAP.md)
-- [Device testing protocol](docs/TESTING.md)
+- [Roadmap, priorities and decisions](docs/ROADMAP.md)
+- [Real-device tests and regression checks](docs/TESTING.md)
+- [Backup, signing and migration](docs/BACKUP_AND_SIGNING.md)
 - [Contributor guide](CONTRIBUTING.md)
+- [Issues & feedback](https://github.com/amir-homous/ringo-focus/issues)
 
-## Privacy and permissions
-No account or network required. No collected foreground-app activity, screen recording, audio or cloud history in the current prototype. Android overlay permission is needed to show the floating card. A foreground-service notification remains while a session is active.
+## 🔒 Privacy, licensing & responsibility
 
-## Public repository & license
-This repository is public to enable inspection and feedback. **No open-source license has been selected yet**, so public visibility does not grant rights to redistribute or adapt code. Please file issues or request permission before derivative distribution. Ringo's character identity/art assets must be licensed separately.
+- Current alpha: **on-device session history**, optional JSON backup, no required account or network synchronization.
+- The task text can be visible above *any* app, so avoid entering confidential or sensitive details.
+- A session is only saved after an explicit Finish; an interrupted service/process is not yet a reliable resumable session.
+- This is a focus aid, **not** an ADHD diagnostic tool or medical treatment.
+- Public repository **does not mean open-source licensed**: no license has yet been selected. Code reuse/redistribution rights have not been granted by public visibility alone. Ringo artwork and identity would need separate permissions.
+- Feedback and reproducible bug reports are welcome through [GitHub Issues](https://github.com/amir-homous/ringo-focus/issues).
 
-## Safety and limitations
-This is a user-tested prototype, not a medical treatment or an ADHD diagnostic product. Overlays may be unavailable on protected system screens; OEM battery optimization may disrupt persistence. Avoid storing sensitive information in the focus text when showing it over other apps.
+---
+
+*Focus is returning.* · **تمرکز یعنی دوباره برگشتن.**
