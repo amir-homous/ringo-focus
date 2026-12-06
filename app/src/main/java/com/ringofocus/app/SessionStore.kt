@@ -41,6 +41,25 @@ object SessionStore {
         return id
     }
 
+    /**
+     * Merge validated backup sessions by stable session ID without deleting current records.
+     * Keep the same 500-session retention limit as normal inserts.
+     * Returns number of newly imported sessions.
+     */
+    fun merge(context: Context, incoming: List<JSONObject>): Int {
+        val existing = all(context)
+        val seen = existing.map { it.optString("id") }.toMutableSet()
+        val additions = incoming.filter { record ->
+            val id = record.optString("id")
+            id.isNotBlank() && seen.add(id)
+        }
+        val ordered = (existing + additions)
+            .sortedByDescending { it.optLong("endedAt", 0L) }
+            .take(500)
+        write(context, ordered)
+        return additions.size
+    }
+
     fun setResult(context: Context, id: String, result: String) {
         if (result !in listOf("completed", "progress", "stopped")) return
         val items = all(context)
