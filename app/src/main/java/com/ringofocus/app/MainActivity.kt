@@ -37,7 +37,7 @@ class MainActivity : Activity() {
             setTextColor(Color.WHITE); setHintTextColor(0xFF918AA2.toInt())
             setPadding(dp(16), dp(14), dp(16), dp(14))
             background = rounded(0xFF312B40.toInt(), 18)
-            setText(getPreferences(MODE_PRIVATE).getString("last_task", ""))
+            setText(intent?.getStringExtra("suggested_task") ?: getPreferences(MODE_PRIVATE).getString("last_task", ""))
         }
         root.addView(taskInput, LinearLayout.LayoutParams(-1, -2))
 
@@ -57,8 +57,14 @@ class MainActivity : Activity() {
             setOnClickListener { startFocus() }
         }
         root.addView(start, LinearLayout.LayoutParams(-1, dp(60)).apply { topMargin = dp(24) })
+        val history = Button(this).apply {
+            text = "History & progress  ↗"; isAllCaps = false; textSize = 15f
+            setTextColor(Color.WHITE); background = rounded(0xFF423552.toInt(), 16)
+            setOnClickListener { startActivity(Intent(this@MainActivity, HistoryActivity::class.java)) }
+        }
+        root.addView(history, LinearLayout.LayoutParams(-1, dp(54)).apply { topMargin = dp(12) })
         root.addView(label("Ringo stays visible above other apps. For offline activities, keep the phone nearby; audio reminders are planned for a later version.", 13f, 0xFFA9A1B9.toInt()).apply { setPadding(0, dp(23), 0, 0) })
-        root.addView(label("Prototype 0.2 · Cat emoji is temporary artwork", 11f, 0xFF80768F.toInt()).apply { setPadding(0, dp(15), 0, 0) })
+        root.addView(label("Prototype 0.3 · Session history stays on this device", 11f, 0xFF80768F.toInt()).apply { setPadding(0, dp(15), 0, 0) })
         setContentView(root)
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 12)
