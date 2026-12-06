@@ -12,86 +12,184 @@ import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.view.Gravity
+import android.view.View
 import android.widget.*
 
 class MainActivity : Activity() {
     private lateinit var taskInput: EditText
     private lateinit var durationSpinner: Spinner
+    private lateinit var focusForm: LinearLayout
+    private var requestedTask: String? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(26), dp(24), dp(26), dp(24))
+        requestedTask = intent?.getStringExtra("suggested_task")
+    }
+
+    override fun onResume() {
+        super.onResume()
+        renderHome()
+    }
+
+    private fun renderHome() {
+        val tasks = TaskCatalog.list(this)
+        val activeTasks = tasks.filterNot { it.completed }
+        val screen = ScrollView(this).apply {
+            isFillViewport = true
             setBackgroundColor(0xFF15121F.toInt())
         }
-        root.addView(label("🐱  RINGO FOCUS", 16f, 0xFFB79AF8.toInt()))
-        root.addView(label("One thing. Right now.", 27f, Color.WHITE).apply {
-            setPadding(0, dp(22), 0, dp(8)); setTypeface(null, Typeface.BOLD)
-        })
-        root.addView(label("What are you focusing on?", 15f, 0xFFC2BDD0.toInt()).apply { setPadding(0, 0, 0, dp(15)) })
-        taskInput = EditText(this).apply {
-            setSingleLine(false); maxLines = 2
-            hint = "Work, workout, reading, anything..."
-            setTextColor(Color.WHITE); setHintTextColor(0xFF918AA2.toInt())
-            setPadding(dp(16), dp(14), dp(16), dp(14))
-            background = rounded(0xFF312B40.toInt(), 18)
-            setText(intent?.getStringExtra("suggested_task") ?: getPreferences(MODE_PRIVATE).getString("last_task", ""))
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(0, 0, 0, 0)
         }
-        root.addView(taskInput, LinearLayout.LayoutParams(-1, -2))
+        screen.addView(root)
+        setContentView(screen)
+        UiInsets.apply(screen, dp(22), dp(12), dp(22), dp(18))
 
-        root.addView(label("FOCUS DURATION", 12f, 0xFFB79AF8.toInt()).apply { setPadding(0, dp(24), 0, dp(10)) })
-        val durations = arrayOf("Open focus · no deadline", "15 minutes", "25 minutes", "45 minutes", "60 minutes", "1 minute · quick timer test")
+        root.addView(text("🐱  RINGO FOCUS", 14f, 0xFFB79AF8.toInt(), true))
+        root.addView(text("One thing. Right now.", 27f, Color.WHITE, true).apply {
+            setPadding(0, dp(14), 0, dp(5))
+        })
+        root.addView(text("Pick up where you left off, or begin something new.", 14f, 0xFFC9BED8.toInt(), false))
+
+        val newFocus = control("+  New Focus", 0xFF8055E9.toInt()) { showForm("") }
+        root.addView(newFocus, LinearLayout.LayoutParams(-1, dp(56)).apply {
+            topMargin = dp(20); bottomMargin = dp(12)
+        })
+
+        focusForm = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(15), dp(15), dp(15), dp(15))
+            background = rounded(0xFF2C253C.toInt(), 18)
+        }
+        focusForm.addView(text("WHAT WILL YOU FOCUS ON?", 12f, 0xFFC7B6E9.toInt(), true))
+        taskInput = EditText(this).apply {
+            setSingleLine(false)
+            maxLines = 3
+            hint = "Work, workout, reading, anything..."
+            setTextColor(Color.WHITE)
+            setHintTextColor(0xFFA9A0B7.toInt())
+            setPadding(dp(14), dp(10), dp(14), dp(10))
+            background = rounded(0xFF423651.toInt(), 12)
+        }
+        focusForm.addView(taskInput, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10) })
+        focusForm.addView(text("DURATION", 12f, 0xFFC7B6E9.toInt(), true).apply {
+            setPadding(0, dp(14), 0, dp(7))
+        })
+        val durations = arrayOf(
+            "Open focus · no deadline", "15 minutes", "25 minutes",
+            "45 minutes", "60 minutes", "1 minute · quick timer test"
+        )
         durationSpinner = Spinner(this).apply {
             adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, durations)
-            setSelection(getPreferences(MODE_PRIVATE).getInt("last_duration_selection", 0))
-            background = rounded(0xFF312B40.toInt(), 14)
-            setPadding(dp(12), dp(7), dp(6), dp(7))
+            setSelection(getPreferences(MODE_PRIVATE).getInt("last_duration_selection", 0).coerceIn(0, 5))
+            background = rounded(0xFF423651.toInt(), 12)
+            setPadding(dp(12), dp(7), dp(8), dp(7))
         }
-        root.addView(durationSpinner, LinearLayout.LayoutParams(-1, dp(52)))
+        focusForm.addView(durationSpinner, LinearLayout.LayoutParams(-1, dp(54)))
+        focusForm.addView(control("▶  Start Focus", 0xFF8055E9.toInt()) { startFocus() },
+            LinearLayout.LayoutParams(-1, dp(54)).apply { topMargin = dp(16) })
+        root.addView(focusForm, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(20) })
 
-        val start = Button(this).apply {
-            text = "Start focus  ▶"; isAllCaps = false; textSize = 17f
-            setTextColor(Color.WHITE); background = rounded(0xFF8055E9.toInt(), 20)
-            setOnClickListener { startFocus() }
+        val initialTask = requestedTask ?: if (tasks.isEmpty()) {
+            getPreferences(MODE_PRIVATE).getString("last_task", "").orEmpty()
+        } else null
+        focusForm.visibility = if (initialTask != null) View.VISIBLE else View.GONE
+        if (initialTask != null) taskInput.setText(initialTask)
+        requestedTask = null
+
+        root.addView(text("CONTINUE WHERE YOU LEFT OFF", 12f, 0xFFB79AF8.toInt(), true).apply {
+            setPadding(0, dp(8), 0, dp(12))
+        })
+        if (activeTasks.isEmpty()) {
+            root.addView(text("No unfinished tasks yet. Start one above.", 14f, 0xFFC1B6D0.toInt(), false).apply {
+                setPadding(0, 0, 0, dp(16))
+            })
+        } else {
+            activeTasks.take(8).forEach { task ->
+                val card = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
+                    setPadding(dp(15), dp(15), dp(15), dp(15))
+                    background = rounded(0xFF2C253C.toInt(), 16)
+                }
+                card.addView(text(task.title, 16f, Color.WHITE, true).apply { maxLines = 3 })
+                card.addView(text(
+                    "${task.sessions.size} focus ${if (task.sessions.size == 1) "session" else "sessions"} · ${TaskCatalog.duration(task.focusedMs)}",
+                    12f, 0xFFC4B7D4.toInt(), false
+                ).apply { setPadding(0, dp(6), 0, dp(12)) })
+                val actions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+                actions.addView(control("▶ Continue", 0xFF6550A0.toInt()) { showForm(task.title) },
+                    LinearLayout.LayoutParams(0, dp(48), 1f))
+                actions.addView(control("✓ Mark done", 0xFF4A3E5A.toInt()) {
+                    TaskCatalog.setCompleted(this, task.key, true)
+                    renderHome()
+                }, LinearLayout.LayoutParams(0, dp(48), 1f).apply { leftMargin = dp(10) })
+                card.addView(actions)
+                root.addView(card, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(12) })
+            }
         }
-        root.addView(start, LinearLayout.LayoutParams(-1, dp(60)).apply { topMargin = dp(24) })
-        val history = Button(this).apply {
-            text = "History & progress  ↗"; isAllCaps = false; textSize = 15f
-            setTextColor(Color.WHITE); background = rounded(0xFF423552.toInt(), 16)
-            setOnClickListener { startActivity(Intent(this@MainActivity, HistoryActivity::class.java)) }
-        }
-        root.addView(history, LinearLayout.LayoutParams(-1, dp(54)).apply { topMargin = dp(12) })
-        root.addView(label("Ringo stays visible above other apps. For offline activities, keep the phone nearby; audio reminders are planned for a later version.", 13f, 0xFFA9A1B9.toInt()).apply { setPadding(0, dp(23), 0, 0) })
-        root.addView(label("Prototype 0.3.1 · Device-only history and timer testing", 11f, 0xFF80768F.toInt()).apply { setPadding(0, dp(15), 0, 0) })
-        setContentView(root)
-        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+
+        root.addView(control("Journey · History & completed tasks", 0xFF423552.toInt()) {
+            startActivity(Intent(this, HistoryActivity::class.java))
+        }, LinearLayout.LayoutParams(-1, dp(54)).apply { topMargin = dp(9) })
+        root.addView(text("Prototype 0.4 · Local-only focus history", 11f, 0xFF9286A5.toInt(), false).apply {
+            setPadding(0, dp(18), 0, dp(8))
+        })
+
+        if (Build.VERSION.SDK_INT >= 33 &&
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 12)
         }
+    }
+
+    private fun showForm(task: String) {
+        focusForm.visibility = View.VISIBLE
+        taskInput.setText(task)
+        if (task.isBlank()) taskInput.requestFocus()
     }
 
     private fun startFocus() {
         val task = taskInput.text.toString().trim()
         if (task.isBlank()) { taskInput.error = "Enter one task"; return }
+        getPreferences(MODE_PRIVATE).edit()
+            .putString("last_task", task)
+            .putInt("last_duration_selection", durationSpinner.selectedItemPosition)
+            .apply()
         if (!Settings.canDrawOverlays(this)) {
-            Toast.makeText(this, "Enable display over other apps for Ringo Focus, then tap Start again", Toast.LENGTH_LONG).show()
+            requestedTask = task
+            Toast.makeText(this, "Allow display over other apps for Ringo Focus, then tap Start again", Toast.LENGTH_LONG).show()
             startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
             return
         }
         val minutes = intArrayOf(0, 15, 25, 45, 60, 1)[durationSpinner.selectedItemPosition.coerceIn(0, 5)]
-        getPreferences(MODE_PRIVATE).edit().putString("last_task", task).putInt("last_duration_selection", durationSpinner.selectedItemPosition).apply()
-        val intent = Intent(this, FocusOverlayService::class.java).apply {
+        val start = Intent(this, FocusOverlayService::class.java).apply {
             action = FocusOverlayService.ACTION_START
             putExtra(FocusOverlayService.EXTRA_TASK, task)
             putExtra(FocusOverlayService.EXTRA_MINUTES, minutes)
         }
-        try { startForegroundService(intent) }
-        catch (e: Exception) { Toast.makeText(this, "Cannot start: ${e.message}", Toast.LENGTH_LONG).show(); return }
+        try { startForegroundService(start) } catch (e: Exception) {
+            Toast.makeText(this, "Cannot start: ${e.message}", Toast.LENGTH_LONG).show()
+            return
+        }
         moveTaskToBack(true)
     }
 
-    private fun label(s: String, size: Float, color: Int) = TextView(this).apply { text = s; textSize = size; setTextColor(color) }
-    private fun rounded(color: Int, radius: Int) = GradientDrawable().apply { setColor(color); cornerRadius = dp(radius).toFloat() }
-    private fun dp(n: Int) = (n * resources.displayMetrics.density).toInt()
+    private fun text(s: String, size: Float, color: Int, bold: Boolean): TextView =
+        TextView(this).apply {
+            text = s; textSize = size; setTextColor(color)
+            if (bold) setTypeface(null, Typeface.BOLD)
+        }
+
+    private fun control(s: String, color: Int, action: () -> Unit): TextView =
+        text(s, 14f, Color.WHITE, true).apply {
+            gravity = Gravity.CENTER
+            setPadding(dp(12), 0, dp(12), 0)
+            background = rounded(color, 13)
+            setOnClickListener { action() }
+        }
+
+    private fun rounded(color: Int, radius: Int) = GradientDrawable().apply {
+        setColor(color); cornerRadius = dp(radius).toFloat()
+    }
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 }
