@@ -93,6 +93,10 @@ The product direction is **Ringo Companion + Cozy Ringo Universe**:
 
 See the [living roadmap](docs/ROADMAP.md).
 
+## 📦 Distribution & public launch
+
+A separate release-readiness track covers controlled early access, GitHub Releases, Bazaar, Myket and Google Play. Public distribution is blocked until security, stable signing, migration and store-policy checks pass. No store availability is claimed. See [distribution plan](docs/DISTRIBUTION.md) and [launch tracker #11](https://github.com/amir-homous/ringo-focus/issues/11).
+
 ## 📚 Project docs
 
 - [Product principles and experiences](docs/PRODUCT.md)
