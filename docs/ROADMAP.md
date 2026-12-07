@@ -69,3 +69,7 @@ Projects are optional future containers. The core MVP has Tasks and Focus Sessio
 - v0.4.8 introduces a focused post-session summary (opened from the saved-session notification) with `Task finished` versus `Keep task open`, and an explicit early-success message.
 - Underlying grouping still uses normalized task title and will eventually need stable task IDs; don't build a broad project/subtask hierarchy now.
 - Device test confirmed manual JSON backup restore after an uninstall/reinstall, but debug-signature conflicts continue; defer release-security work until the planned computer session without losing tracking of those blockers.
+
+## Distribution & Public Launch (2026-12-07)
+
+Parallel release-readiness track: [distribution plan](DISTRIBUTION.md) · [tracker #11](https://github.com/amir-homous/ringo-focus/issues/11). Private signed candidate → controlled early access → eligible GitHub/Bazaar/Myket channels → Google Play testing and approval → wider promotion. Resolve Play Protect (#5), signing/migration (#3), permission/policy audit and privacy/listing QA before external beta. Existing feature milestones remain unchanged; store gates are independent of version numbering. No public release yet.
