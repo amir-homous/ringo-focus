@@ -79,6 +79,10 @@ class RingoVoice(private val context: Context) : TextToSpeech.OnInitListener {
         return true
     }
 
+    fun stop() {
+        tts?.stop()
+    }
+
     fun shutdown() {
         closed = true
         ready = false
