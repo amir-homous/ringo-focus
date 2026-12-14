@@ -6,7 +6,7 @@
 
 The goal is **not** to become another complicated task manager. Ringo gently helps you remember what you meant to focus on—and return when your attention drifts.
 
-> **Alpha prototype — v0.4.15.** Active development; APK builds are for personal testing, not a Play Store or security-reviewed public release.
+> **Alpha prototype — v0.5.0.** Active development; APK builds are for personal testing, not a Play Store or security-reviewed public release.
 >
 > فارسی: رینگو فوکس یک همراه تمرکز برای اندروید است. هدفش کمک به حفظ تمرکز و برگشتن به کار اصلی است، نه مدیریت پروژه‌های پیچیده. رابط فارسی هنوز در مرحله اصلاح RTL و خوانایی قرار دارد.
 
@@ -17,7 +17,7 @@ The goal is **not** to become another complicated task manager. Ringo gently hel
 | **Floating Ringo** | Draggable overlay above other apps; expanded and compact card; focus title, elapsed time and optional goal |
 | **Focus timer** | Open focus or preset 1 (test), 15, 25, 45, 60 minutes; Pause / Resume / Finish; paused time excluded |
 | **Goal reached** | At the target, choose **+10 min**, Pause or Finish; timer never automatically ends your task |
-| **Gentle check-ins** | Optional **Quiet** (off), **Gentle** (every 10 focused minutes), or **Supportive** (every 5); Yes / Drifted / Break / Not now, then Return |
+| **Gentle check-ins** | Optional **Quiet** (off), **Gentle** (every 10 focused minutes), or **Supportive** (every 5); Yes / Drifted / Break / Not now, then Return. **v0.5:** optionally speaks a short check-in aloud. |
 | **Ringo Companion preview** | Temporary emoji moods, a very subtle breathing loop, and reassuring messages—no audio or surveillance |
 | **Active Home panel** | Current task, live elapsed/goal progress and Pause / Resume / Finish in the app itself |
 | **Tasks & Journey** | Continue a saved task with another session; separate task completion from session outcome; compact session rows, expandable details |
@@ -58,6 +58,17 @@ This app has been exercised on an Android 15 Xiaomi device and also installed in
 5. If asked *“Still with this focus?”*, respond freely. **Drifted** helps you return without guilt; **Not now** postpones the next check-in.
 6. Pause as needed, or Finish when your actual goal is achieved—even if that happens sooner than planned.
 7. Review your session in **Journey** and optionally mark the overall task complete.
+
+### 🔊 New in v0.5.0 — opt-in voice reminders
+
+When you put your phone aside, a floating check-in alone may not get your attention. In the focus start form, you can optionally enable **Speak check-ins aloud** (off by default), alongside **Gentle** or **Supportive** mode.
+
+- At check-in time, Ringo speaks one short Persian or English reminder using Android Text-to-Speech. When a timed goal is reached, it can also say that you've reached the goal.
+- Voice is skipped during calls, vibrate/silent mode, full DND silence, active media playback or media volume zero. This reduces—but cannot eliminate—the chance of unwanted interruption.
+- **Quiet mode does not produce spoken cues**, even if the option was previously selected.
+- No microphone permission or audio recording is required. Actual voice availability, offline synthesis and pronunciation depend on the Android TTS engine and installed language data.
+- **Important:** timely check-ins with the screen locked or during battery-saving/Doze are *not yet verified*. A foreground service is used, but the prototype's timer checks may still be delayed by Android power management. Treat voice as a best-effort aid, not a guaranteed alarm.
+- Phone tests of v0.5.0 are pending; this is **not** an always-listening voice assistant.
 
 ### Why the app can appear over other apps
 
