@@ -178,6 +178,7 @@ class FocusOverlayService : Service() {
 
     private fun pauseSession() {
         if (paused) return
+        ringoVoice?.stop()
         usedMs = elapsedMs()
         paused = true
         showChoice = false
@@ -203,6 +204,7 @@ class FocusOverlayService : Service() {
     }
 
     private fun answerCheckin(onTrack: Boolean) {
+        ringoVoice?.stop()
         if (onTrack) {
             if (checkinReturnMode) {
                 returnsToFocus++
@@ -217,6 +219,7 @@ class FocusOverlayService : Service() {
     }
 
     private fun snoozeCheckin() {
+        ringoVoice?.stop()
         // Explicit postponement: no additional sounds, notifications or penalties.
         clearCheckin()
         renderOverlay()
