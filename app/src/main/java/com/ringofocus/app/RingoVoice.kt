@@ -69,6 +69,7 @@ class RingoVoice(private val context: Context) : TextToSpeech.OnInitListener {
         if (audio.mode != AudioManager.MODE_NORMAL) return false
         if (audio.ringerMode != AudioManager.RINGER_MODE_NORMAL) return false
         if (audio.isMusicActive) return false
+        if (audio.getStreamVolume(AudioManager.STREAM_MUSIC) == 0) return false
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             val notifications = context.getSystemService(Context.NOTIFICATION_SERVICE)
                 as NotificationManager
