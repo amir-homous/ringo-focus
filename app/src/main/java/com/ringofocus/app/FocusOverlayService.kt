@@ -28,6 +28,7 @@ class FocusOverlayService : Service() {
         const val EXTRA_TASK = "task"
         const val EXTRA_MINUTES = "minutes"
         const val EXTRA_CHECKIN_MINUTES = "checkin_minutes"
+        const val EXTRA_VOICE_CUES = "voice_cues"
         private const val CHANNEL_ID = "focus_active"
         private const val NOTIFICATION_ID = 21
 
@@ -83,6 +84,8 @@ class FocusOverlayService : Service() {
     private var showCheckin = false
     private var checkinReturnMode = false
     private var checkinIntervalMs = 0L
+    private var voiceCuesEnabled = false
+    private var ringoVoice: RingoVoice? = null
     private var nextCheckinAtMs = Long.MAX_VALUE
     private var checkinsConfirmed = 0
     private var distractionsNoticed = 0
@@ -98,13 +101,15 @@ class FocusOverlayService : Service() {
                 checkinReturnMode = false
                 renderOverlay()
                 updateNotification()
+                if (voiceCuesEnabled) ringoVoice?.speakGoalReached()
             } else if (!paused && !targetPrompted && !showChoice && !showCheckin &&
                 checkinIntervalMs > 0L && elapsedMs() >= nextCheckinAtMs) {
                 showCheckin = true
                 checkinReturnMode = false
                 compact = false
                 renderOverlay()
-                // No sound/vibration/extra notification: only the opt-in floating card changes.
+                if (voiceCuesEnabled) ringoVoice?.speakCheckin()
+                // A spoken reminder is optional; no extra notification or vibration.
             }
             updateLabels()
             handler.postDelayed(this, 1_000L)
@@ -134,6 +139,9 @@ class FocusOverlayService : Service() {
                 checkinIntervalMs = (intent?.getIntExtra(EXTRA_CHECKIN_MINUTES, 0) ?: 0)
                     .coerceIn(0, 60) * 60_000L
                 nextCheckinAtMs = if (checkinIntervalMs > 0L) checkinIntervalMs else Long.MAX_VALUE
+                ringoVoice?.shutdown()
+                voiceCuesEnabled = intent?.getBooleanExtra(EXTRA_VOICE_CUES, false) == true && checkinIntervalMs > 0L
+                ringoVoice = if (voiceCuesEnabled) RingoVoice(this).also { it.initialize() } else null
                 usedMs = 0L
                 activeFrom = SystemClock.elapsedRealtime()
                 paused = false
@@ -462,6 +470,8 @@ class FocusOverlayService : Service() {
     }
 
     private fun finishSession() {
+        ringoVoice?.shutdown()
+        ringoVoice = null
         if (!hasActiveSession) { stopSelf(); return }
         hasActiveSession = false
         activeInstance = null
@@ -520,6 +530,8 @@ class FocusOverlayService : Service() {
     }
 
     override fun onDestroy() {
+        ringoVoice?.shutdown()
+        ringoVoice = null
         if (activeInstance === this) activeInstance = null
         handler.removeCallbacks(ticker)
         removeOverlay()
