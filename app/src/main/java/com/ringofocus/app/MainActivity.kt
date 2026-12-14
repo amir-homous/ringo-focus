@@ -189,7 +189,7 @@ class MainActivity : Activity() {
             setPadding(dp(12), dp(7), dp(8), dp(7))
         }
         focusForm.addView(checkinSpinner, LinearLayout.LayoutParams(-1, dp(54)))
-        focusForm.addView(text("Optional, on-screen only. Ringo gently asks if you're still with your focus.", 12f,
+        focusForm.addView(text("Optional visual check-ins. Voice can be enabled above.", 12f,
             0xFFB8ADCA.toInt(), false).apply { setPadding(0, dp(7), 0, 0) })
         voiceCheckBox = CheckBox(this).apply {
             text = RingoLanguage.tr(this@MainActivity, "Speak check-ins aloud (optional)")
