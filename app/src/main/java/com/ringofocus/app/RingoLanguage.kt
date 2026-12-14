@@ -204,6 +204,11 @@ object RingoLanguage {
         "focused" to "تمرکز",
         "paused" to "مکث",
         "Session" to "جلسه",
+        "Speak check-ins aloud (optional)" to "یادآوری صوتی رینگو (اختیاری)",
+        "Uses Android voice. Silent by default; won't speak during calls, silent mode or media playback." to
+            "از صدای اندروید استفاده می‌کند. به‌صورت پیش‌فرض خاموش است؛ هنگام تماس، بی‌صدا یا پخش موسیقی صحبت نمی‌کند.",
+        "Optional visual check-ins. Voice can be enabled above." to
+            "سرزدن‌های تصویری اختیاری‌اند. صدا را می‌توان از گزینه بالا روشن کرد.",
         "Finished sessions" to "جلسه‌های پایان‌یافته"
     )
 }
