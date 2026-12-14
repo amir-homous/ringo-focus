@@ -218,3 +218,13 @@ GitHub Actions debug APKs may be signed with **different debug keys** between ru
 - Check 3-button check-in prompt: especially Persian “حواسم پرت شد”, and “۱۰+ دقیقه” on the goal prompt at larger font scales.
 - Font clarification: **v0.4.15 uses Android system font fallback. Vazirmatn/Inter files have NOT been bundled**. A distinct font-license and packaging milestone remains open.
 - No changes to timer persistence, session IDs, JSON backup structure or Play Protect/signing logic in this patch.
+
+## v0.5.0 spoken return-to-focus smoke tests (device validation pending)
+- In Home, confirm a new **Speak check-ins aloud (optional)** checkbox, default unchecked, persists across sessions and language switching. Quiet mode must never speak.
+- English, Supportive, 1-minute test: at timer goal, *one* short English voice cue should sound in normal sound mode if an English TTS voice is installed, while goal choices remain visible and interactive.
+- Persian, Supportive, 1-minute test: confirm Persian text remains correct. Persian speech depends on available Android TTS language pack; if unsupported, check-in must remain visual without crash.
+- To test actual check-in, use Supportive with a 10+ minute session: at roughly 5 active focused minutes (not during Pause), a single short voice reminder should play; answering Yes, Drifted, Not now, or Break must not repeat voice unnecessarily.
+- Repeat with screen locked and phone away; note actual elapsed time and battery settings. Doze may defer the existing Handler ticker and is **not guaranteed**. Record any lateness without claiming a passing timed test.
+- Repeat during active telephone/VoIP call, vibrate/silent, full DND silence, media playback, and zero media volume: voice should be skipped. Capture unusual audio/notification behavior; earlier unconfirmed call disconnection reports remain open.
+- Stop/finish early and confirm no further speech. Check if headset, Bluetooth output or TTS pack availability affect delivery.
+- No microphone permission, speech recognition, third-party analytics, screen reading or external app monitoring has been introduced.
