@@ -73,3 +73,21 @@ Projects are optional future containers. The core MVP has Tasks and Focus Sessio
 ## Distribution & Public Launch (2026-12-07)
 
 Parallel release-readiness track: [distribution plan](DISTRIBUTION.md) · [tracker #11](https://github.com/amir-homous/ringo-focus/issues/11). Private signed candidate → controlled early access → eligible GitHub/Bazaar/Myket channels → Google Play testing and approval → wider promotion. Resolve Play Protect (#5), signing/migration (#3), permission/policy audit and privacy/listing QA before external beta. Existing feature milestones remain unchanged; store gates are independent of version numbering. No public release yet.
+
+## v0.5.0 — Focus return with optional spoken cues (2026-12-14)
+
+**User need:** after several days of real use, the user often sets the phone aside. Visual check-ins alone may go unnoticed. Prioritize a practical, low-distraction voice cue over new task hierarchy, complicated gamification, or fancy mascot animation.
+
+**Implemented in alpha source:**
+- A user-controlled **Speak check-ins aloud** toggle in the session start form. Default **off**; stored locally for the next session. Requires Gentle (10 focused minutes) or Supportive (5 focused minutes); Quiet remains silent.
+- On a check-in, one brief localized Android text-to-speech prompt; at the timer target, one localized goal message. No repeated beeping or nagging, and no forced session finish.
+- Skip voice when Android is in a call/communication mode, ringer Silent/Vibrate, DND total silence, media playback, or media volume zero; follow current Persian/English selection.
+- Uses the device's configured TTS engine; Persian voice availability and whether synthesis requires network depend on Android voice packs. No microphone, speech recognition, third-party recording API, or app-monitoring permission added.
+- Do not claim precise timing while Android is asleep: the existing 1-second in-process Handler loop may be delayed by Doze/power restrictions. Reliability of off-screen check-ins needs Android 11/15 device tests.
+
+**v0.5.x next priorities after voice smoke test:**
+1. **Check-in reliability while the display is off**, with explicit battery-conscious approach and no alarm abuse; verify actual timing first.
+2. **Focus Anchor (optional next step)**: one concrete next action, shown on Drifted → Return to help regain direction, without adding projects/subtasks.
+3. **Customizable check-in cadence and delivery** (visual, voice, quiet), optional replay on request, and respecting calls/other audio sessions.
+4. **Ringo-specific audio identity** and lightweight voice packs after validating accessibility, permissions, user feedback and sound quality.
+5. Quality/accessibility, licensed fonts, stable signing and security blockers before public beta.
