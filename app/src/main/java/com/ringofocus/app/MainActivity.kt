@@ -21,6 +21,7 @@ class MainActivity : Activity() {
     private lateinit var taskInput: EditText
     private lateinit var durationSpinner: Spinner
     private lateinit var checkinSpinner: Spinner
+    private lateinit var voiceCheckBox: CheckBox
     private lateinit var focusForm: LinearLayout
     private lateinit var formTitle: TextView
     private lateinit var homeScroll: ScrollView
@@ -190,6 +191,20 @@ class MainActivity : Activity() {
         focusForm.addView(checkinSpinner, LinearLayout.LayoutParams(-1, dp(54)))
         focusForm.addView(text("Optional, on-screen only. Ringo gently asks if you're still with your focus.", 12f,
             0xFFB8ADCA.toInt(), false).apply { setPadding(0, dp(7), 0, 0) })
+        voiceCheckBox = CheckBox(this).apply {
+            text = RingoLanguage.tr(this@MainActivity, "Speak check-ins aloud (optional)")
+            textSize = 14f
+            setTextColor(0xFFE0D4F4.toInt())
+            RingoTypography.apply(this, this@MainActivity, false)
+            isChecked = getPreferences(MODE_PRIVATE).getBoolean("voice_cues_enabled", false)
+        }
+        focusForm.addView(voiceCheckBox, LinearLayout.LayoutParams(-1, dp(54)).apply {
+            topMargin = dp(12)
+        })
+        focusForm.addView(text(
+            "Uses Android voice. Silent by default; won't speak during calls, silent mode or media playback.",
+            12f, 0xFFB8ADCA.toInt(), false
+        ).apply { setPadding(0, dp(1), 0, dp(7)) })
         focusForm.addView(control("▶  Start Focus", 0xFF8055E9.toInt()) { startFocus() },
             LinearLayout.LayoutParams(-1, dp(54)).apply { topMargin = dp(16) })
         root.addView(focusForm, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(20) })
@@ -304,6 +319,7 @@ class MainActivity : Activity() {
             .putString("last_task", task)
             .putInt("last_duration_selection", durationSpinner.selectedItemPosition)
             .putInt("last_checkin_selection", checkinSpinner.selectedItemPosition)
+            .putBoolean("voice_cues_enabled", voiceCheckBox.isChecked)
             .apply()
         if (!Settings.canDrawOverlays(this)) {
             requestedTask = task
@@ -317,6 +333,7 @@ class MainActivity : Activity() {
             putExtra(FocusOverlayService.EXTRA_TASK, task)
             putExtra(FocusOverlayService.EXTRA_MINUTES, minutes)
             putExtra(FocusOverlayService.EXTRA_CHECKIN_MINUTES, intArrayOf(0, 10, 5)[checkinSpinner.selectedItemPosition.coerceIn(0, 2)])
+            putExtra(FocusOverlayService.EXTRA_VOICE_CUES, voiceCheckBox.isChecked)
         }
         try { startForegroundService(start) } catch (e: Exception) {
             Toast.makeText(this, "Cannot start: ${e.message}", Toast.LENGTH_LONG).show()
