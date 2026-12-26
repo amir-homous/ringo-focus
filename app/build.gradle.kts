@@ -15,6 +15,10 @@ check(signingValues.values.all { it.isBlank() } || releaseSigningEnabled) {
 android {
     namespace = "com.ringofocus.app"
     compileSdk = 35
+    buildTypes.getByName("debug") {
+        applicationIdSuffix = ".lab"
+        versionNameSuffix = "-lab"
+    }
     defaultConfig {
         applicationId = "com.ringofocus.app"
         minSdk = 26

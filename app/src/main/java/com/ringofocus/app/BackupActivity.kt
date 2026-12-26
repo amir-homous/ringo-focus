@@ -56,9 +56,22 @@ class BackupActivity : Activity() {
             LinearLayout.LayoutParams(-1, dp(50)).apply { topMargin = dp(25) })
     }
 
+    private fun snapshot(): ByteArray {
+        val raw = BackupCodec.export(this)
+        BackupCodec.validate(raw)
+        return raw.toByteArray(Charsets.UTF_8)
+    }
+
     private fun export() {
+        try {
+            snapshot()
+        } catch (_: Exception) {
+            message(if (fa()) "داده‌ها معتبر نیستند یا بیش از حد بزرگ‌اند. خروجی ساخته نشد."
+                else "Invalid or oversized local data. No document created.")
+            return
+        }
         val name = "ringo-focus-backup-" +
-            SimpleDateFormat("yyyy-MM-dd-HHmm", Locale.US).format(Date()) + ".json"
+            SimpleDateFormat("yyyy-MM-dd-HHmmss", Locale.US).format(Date()) + ".json"
         val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
             addCategory(Intent.CATEGORY_OPENABLE)
             type = "application/json"
@@ -83,15 +96,40 @@ class BackupActivity : Activity() {
         val uri = data?.data ?: return
         when (requestCode) {
             createRequest -> {
-                try {
-                    val bytes = BackupCodec.export(this).toByteArray(Charsets.UTF_8)
-                    require(bytes.size <= BackupCodec.MAX_BYTES) { l("Backup exceeds size limit") }
-                    val output = contentResolver.openOutputStream(uri, "wt") ?: error(l("Cannot open destination"))
-                    output.use { it.write(bytes) }
-                    message(l("Backup saved. Keep it somewhere secure."))
-                } catch (e: Exception) {
-                    message(if (fa()) "خطا در خروجی: ${e.message}" else "Export failed: ${e.message}")
-                }
+                val persian = fa()
+                val resolver = contentResolver
+                Thread {
+                    var closed = false
+                    val result = try {
+                        val bytes = snapshot()
+                        val output = resolver.openOutputStream(uri, "wt") ?: error("No stream")
+                        output.use { it.write(bytes) }
+                        closed = true
+                        val input = resolver.openInputStream(uri) ?: error("No read access")
+                        input.use {
+                            val buffer = ByteArray(8192)
+                            var offset = 0
+                            while (offset < bytes.size) {
+                                val n = it.read(buffer, 0, minOf(buffer.size, bytes.size - offset))
+                                check(n > 0)
+                                for (i in 0 until n) check(buffer[i] == bytes[offset + i])
+                                offset += n
+                            }
+                            check(it.read() == -1)
+                        }
+                        if (persian) "پشتیبان ذخیره و بررسی شد. اندازه به بایت: ${bytes.size}"
+                        else "Backup saved and verified (${bytes.size} bytes)."
+                    } catch (_: Exception) {
+                        if (closed) {
+                            if (persian) "فایل قابل تأیید نیست. به این نسخه تکیه نکن. دوباره در Downloads ذخیره کن."
+                            else "Cannot verify file. Do not rely on it. Retry in local Downloads."
+                        } else {
+                            if (persian) "خروجی کامل نشد. ممکن است فایل خالی باشد. دوباره در Downloads ذخیره کن."
+                            else "Export incomplete. File may be empty. Retry in local Downloads."
+                        }
+                    }
+                    runOnUiThread { if (!isFinishing && !isDestroyed) message(result) }
+                }.start()
             }
             openRequest -> {
                 try {

@@ -1,0 +1,32 @@
+name: Ringo Lab
+on:
+  push:
+    branches: [feature/hq-sync]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - run: gradle :app:assembleDebug
+      - name: Check isolated package
+        run: |
+          APK=app/build/outputs/apk/debug/app-debug.apk
+          $(find "$ANDROID_HOME/build-tools" -name aapt -type f | sort -V | tail -1) dump badging "$APK" > "$RUNNER_TEMP/lab.info"
+          grep -F "package: name='com.ringofocus.app.lab'" "$RUNNER_TEMP/lab.info"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Ringo-Lab
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 7

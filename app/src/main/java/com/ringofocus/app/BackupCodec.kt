@@ -18,7 +18,7 @@ object BackupCodec {
 
     fun export(context: Context): String {
         val sessions = JSONArray()
-        SessionStore.all(context).forEach { sessions.put(it) }
+        SessionStore.forBackup(context).forEach { sessions.put(it) }
         val taskStates = JSONObject()
         val prefs = context.getSharedPreferences("ringo_task_states_v1", Context.MODE_PRIVATE)
         prefs.all.forEach { (key, value) ->

@@ -18,6 +18,12 @@ object SessionStore {
         } catch (_: Exception) { emptyList() }
     }
 
+    fun forBackup(context: Context): List<JSONObject> {
+        val raw = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, "[]") ?: "[]"
+        val array = JSONArray(raw)
+        return (0 until array.length()).map { array.getJSONObject(it) }.asReversed()
+    }
+
     private fun write(context: Context, items: List<JSONObject>) {
         val array = JSONArray()
         items.asReversed().forEach { array.put(it) }
