@@ -1,4 +1,5 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
-    <application android:label="Ringo Lab" tools:replace="android:label" />
+    <uses-permission android:name="android.permission.INTERNET" />
+    <application android:networkSecurityConfig="@xml/lab_network" android:label="Ringo USB Lab" tools:replace="android:label" />
 </manifest>

@@ -16,8 +16,8 @@ android {
     namespace = "com.ringofocus.app"
     compileSdk = 35
     buildTypes.getByName("debug") {
-        applicationIdSuffix = ".lab"
-        versionNameSuffix = "-lab"
+        applicationIdSuffix = ".lab.usb"
+        versionNameSuffix = "-lab-usb"
     }
     defaultConfig {
         applicationId = "com.ringofocus.app"

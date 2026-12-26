@@ -23,10 +23,10 @@ jobs:
         run: |
           APK=app/build/outputs/apk/debug/app-debug.apk
           $(find "$ANDROID_HOME/build-tools" -name aapt -type f | sort -V | tail -1) dump badging "$APK" > "$RUNNER_TEMP/lab.info"
-          grep -F "package: name='com.ringofocus.app.lab'" "$RUNNER_TEMP/lab.info"
+          grep -F "package: name='com.ringofocus.app.lab.usb'" "$RUNNER_TEMP/lab.info"
       - uses: actions/upload-artifact@v4
         with:
-          name: Ringo-Lab
+          name: Ringo-Lab-USB
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 7
