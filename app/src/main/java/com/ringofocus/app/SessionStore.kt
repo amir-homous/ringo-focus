@@ -48,7 +48,7 @@ object SessionStore {
             put("returnsToFocus", returnsToFocus.coerceAtLeast(0))
         }
         write(context, listOf(record) + all(context).take(499))
-        if (context.packageName == "com.ringofocus.app.lab.usb") LabPush.enqueue(context, record)
+        if (context.packageName == "com.ringofocus.app.lab.online") LabPush.enqueue(context, record)
         return id
     }
 

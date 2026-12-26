@@ -52,7 +52,7 @@ class BackupActivity : Activity() {
             "Import adds missing sessions by their IDs, keeps local copies, and does not erase existing data. It cannot restore information already deleted without a backup.",
             13f, 0xFFBEB2D2.toInt(), false
         ).apply { setPadding(0, dp(20), 0, 0) })
-        if (packageName == "com.ringofocus.app.lab.usb") LabPush.panel(this, root)
+        if (packageName == "com.ringofocus.app.lab.online") LabPush.panel(this, root)
         root.addView(button("←  Back to Journey", 0xFF352C43.toInt()) { finish() },
             LinearLayout.LayoutParams(-1, dp(50)).apply { topMargin = dp(25) })
     }

@@ -1,5 +1,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
     <uses-permission android:name="android.permission.INTERNET" />
-    <application android:networkSecurityConfig="@xml/lab_network" android:label="Ringo USB Lab" tools:replace="android:label" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <application android:networkSecurityConfig="@xml/lab_network" android:label="Ringo Online Lab" tools:replace="android:label">
+        <service android:name=".OnlineSendJob" android:permission="android.permission.BIND_JOB_SERVICE" android:exported="true" />
+    </application>
 </manifest>
